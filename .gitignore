@@ -1,3 +1,6 @@
 node_modules/
 dist/
-*.tsbuildinfo
+.env
+server/data/
+server/firebase-service-account.json
+*-firebase-adminsdk-*.json
