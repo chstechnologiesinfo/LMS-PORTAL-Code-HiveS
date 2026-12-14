@@ -47,6 +47,26 @@ export function getFirestoreDb(): Firestore | null {
   initAttempted = true;
 
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim() || 'code-hives';
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+
+  if (rawJson) {
+    try {
+      const serviceAccount = JSON.parse(rawJson);
+      if (getApps().length === 0) {
+        initializeApp({
+          credential: cert(serviceAccount),
+          projectId: serviceAccount.project_id || projectId,
+        });
+      }
+      cachedDb = getFirestore();
+      initStatusReason = `Connected to Cloud Firestore (${serviceAccount.project_id || projectId})`;
+      return cachedDb;
+    } catch (err) {
+      initStatusReason = `Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON: ${String(err)}`;
+      return null;
+    }
+  }
+
   const keyPath = findServiceAccountPath();
 
   if (!keyPath) {
