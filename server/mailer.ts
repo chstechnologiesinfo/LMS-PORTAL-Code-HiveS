@@ -54,6 +54,9 @@ export async function sendApplicationEmails(
 ): Promise<EmailDispatchResult> {
   const fileEnv = readLatestEnv();
   const webhookUrl = (fileEnv.GMAIL_WEBHOOK_URL ?? process.env.GMAIL_WEBHOOK_URL)?.trim();
+  const webhookSecret = (
+    fileEnv.GMAIL_WEBHOOK_SECRET ?? process.env.GMAIL_WEBHOOK_SECRET
+  )?.trim();
   const gmailUser = (fileEnv.GMAIL_USER ?? process.env.GMAIL_USER)?.trim();
   const gmailPass = (fileEnv.GMAIL_APP_PASSWORD ?? process.env.GMAIL_APP_PASSWORD)
     ?.replace(/\s+/g, '')
@@ -116,6 +119,7 @@ export async function sendApplicationEmails(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          secret: webhookSecret,
           studentEmail: app.email,
           studentSubject,
           studentHtml,
