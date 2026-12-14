@@ -71,31 +71,46 @@ export async function sendApplicationEmails(
   const safeCourse = escapeHtml(app.course);
   const safeId = escapeHtml(app.id);
 
-  const studentSubject = `Application Received (${app.id}) — Code:Hives Certification & Internship`;
+  const studentSubject = `Code:Hives Application Confirmation (${app.id})`;
+  const studentText = [
+    `Hi ${app.name},`,
+    '',
+    `Thank you for applying to Code:Hives.`,
+    `Reference ID: ${app.id}`,
+    `Certification Track: ${app.course}`,
+    `Graduation Year: ${app.graduationYear}`,
+    '',
+    'Our admissions team will reach out to you within 24 hours with your next steps.',
+    '',
+    'Best regards,',
+    'Code:Hives Admissions Team',
+  ].join('\n');
+
   const studentHtml = `
-      <div style="font-family: Inter, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
-        <div style="background: #0b0f19; padding: 20px 24px; color: #ffffff;">
-          <strong style="font-size: 20px;">Code<span style="color: #e31317;">:</span>Hives</strong>
-        </div>
-        <div style="padding: 24px;">
-          <p style="margin: 0 0 12px;">Hi <strong>${safeName}</strong>,</p>
-          <p style="margin: 0 0 18px; color: #475569;">
-            Your application for Certification &amp; Mentored Internship has been received.
-          </p>
-          <div style="background: #fff1f2; border: 1px solid rgba(227, 19, 23, 0.25); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
-            <div style="font-size: 12px; text-transform: uppercase; color: #e31317; font-weight: 700;">Reference ID</div>
-            <div style="font-size: 18px; font-weight: 800; margin-top: 2px;">${safeId}</div>
-          </div>
-          <p style="margin: 0 0 6px;"><strong>Track:</strong> ${safeCourse}</p>
-          <p style="margin: 0 0 18px;"><strong>Graduation Year:</strong> ${safeYear}</p>
-          <p style="margin: 0; color: #475569; font-size: 14px;">
-            Our admissions counselor will reach out to you within 24 hours.
-          </p>
-        </div>
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1e293b; line-height: 1.6;">
+        <p>Hi ${safeName},</p>
+        <p>Thank you for applying to <strong>Code:Hives</strong>. Your application has been received.</p>
+        <p>
+          <strong>Reference ID:</strong> ${safeId}<br />
+          <strong>Track:</strong> ${safeCourse}<br />
+          <strong>Graduation Year:</strong> ${safeYear}
+        </p>
+        <p>Our admissions team will reach out to you within 24 hours with your next steps.</p>
+        <p>Best regards,<br />Code:Hives Admissions Team</p>
       </div>
     `;
 
   const adminSubject = `New Student Application (${app.id}): ${app.name}`;
+  const adminText = [
+    `New Code:Hives Application Received`,
+    `Reference ID: ${app.id}`,
+    `Name: ${app.name}`,
+    `Email: ${app.email}`,
+    `Phone: ${app.phone}`,
+    `Graduation Year: ${app.graduationYear}`,
+    `Track: ${app.course}`,
+    `Submitted At: ${app.submittedAt}`,
+  ].join('\n');
   const adminHtml = `
       <div style="font-family: Inter, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
         <div style="background: #e31317; padding: 18px 24px; color: #ffffff;">
@@ -122,9 +137,11 @@ export async function sendApplicationEmails(
           secret: webhookSecret,
           studentEmail: app.email,
           studentSubject,
+          studentText,
           studentHtml,
           adminEmail,
           adminSubject,
+          adminText,
           adminHtml,
           replyTo: app.email,
         }),
@@ -177,18 +194,7 @@ export async function sendApplicationEmails(
     from: `"Code:Hives Admissions" <${gmailUser}>`,
     to: app.email,
     subject: studentSubject,
-    text: [
-      `Hi ${app.name},`,
-      '',
-      `Thank you for applying to Code:Hives!`,
-      `Reference ID: ${app.id}`,
-      `Certification Track: ${app.course}`,
-      `Graduation Year: ${app.graduationYear}`,
-      '',
-      'Our admissions counselor will contact you within 24 hours with your next steps.',
-      '',
-      '— Code:Hives Team',
-    ].join('\n'),
+    text: studentText,
     html: studentHtml,
   });
 
@@ -197,16 +203,7 @@ export async function sendApplicationEmails(
     to: adminEmail,
     replyTo: app.email,
     subject: adminSubject,
-    text: [
-      `New Code:Hives Application Received`,
-      `Reference ID: ${app.id}`,
-      `Name: ${app.name}`,
-      `Email: ${app.email}`,
-      `Phone: ${app.phone}`,
-      `Graduation Year: ${app.graduationYear}`,
-      `Track: ${app.course}`,
-      `Submitted At: ${app.submittedAt}`,
-    ].join('\n'),
+    text: adminText,
     html: adminHtml,
   });
 
