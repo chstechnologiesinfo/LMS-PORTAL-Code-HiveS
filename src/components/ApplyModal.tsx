@@ -127,6 +127,11 @@ const EMAIL_REGEX =
   /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|edu|org|net|in|co\.in|ac\.in|io|dev|gov)$/i;
 const PHONE_REGEX = /^\d{10}$/;
 const GRADUATION_YEARS = Array.from({ length: 41 }, (_, i) => String(2000 + i));
+const APPLICATIONS_API_URL =
+  import.meta.env.VITE_APPLICATIONS_API_URL ||
+  (import.meta.env.PROD
+    ? 'https://code-hives-api.onrender.com/api/applications'
+    : '/api/applications');
 
 function validateField(field: keyof FormValues, value: string): string | undefined {
   const trimmed = value.trim();
@@ -286,7 +291,7 @@ export function ApplyModal({
 
     try {
       setSubmitting(true);
-      const response = await fetch('/api/applications', {
+      const response = await fetch(APPLICATIONS_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -306,7 +311,7 @@ export function ApplyModal({
       setApplicationId(data.application?.id ?? null);
       setSubmitted(true);
     } catch {
-      setSubmitError('Unable to reach the Fastify API server. Make sure `npm run server` is running.');
+      setSubmitError('Unable to reach the application service. Please try again in a moment.');
     } finally {
       setSubmitting(false);
     }
