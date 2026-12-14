@@ -289,12 +289,16 @@ export function ApplyModal({
       course: values.course.trim(),
     };
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+
     try {
       setSubmitting(true);
       const response = await fetch(APPLICATIONS_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
       const data = (await response.json().catch(() => ({}))) as {
@@ -310,9 +314,14 @@ export function ApplyModal({
       setValues(payload);
       setApplicationId(data.application?.id ?? null);
       setSubmitted(true);
-    } catch {
-      setSubmitError('Unable to reach the application service. Please try again in a moment.');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setSubmitError('Request timed out while waking the server. Please click Submit again.');
+      } else {
+        setSubmitError('Unable to reach the application service. Please try again in a moment.');
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setSubmitting(false);
     }
   };

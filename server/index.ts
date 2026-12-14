@@ -230,16 +230,26 @@ server.post<{ Body: ApplicationPayload }>(
       await saveLocalApplications(applications);
     }
 
-    const emailStatus = await sendApplicationEmails(newEntry);
-    if (!emailStatus.sent && emailStatus.reason) {
-      server.log.warn({ emailStatus }, 'Application saved, but Gmail notification was not sent');
-    }
+    // Dispatch Gmail notifications asynchronously so slow/blocked SMTP never blocks the form response
+    void sendApplicationEmails(newEntry)
+      .then((emailStatus) => {
+        if (!emailStatus.sent && emailStatus.reason) {
+          server.log.warn(
+            { emailStatus },
+            'Application saved, but Gmail notification was not sent'
+          );
+        } else {
+          server.log.info({ id: newEntry.id }, 'Gmail notifications sent');
+        }
+      })
+      .catch((err) => {
+        server.log.error({ err, id: newEntry.id }, 'Unexpected email dispatch error');
+      });
 
     return reply.status(201).send({
       message: 'Application submitted successfully.',
       storage,
       application: newEntry,
-      emailStatus,
     });
   }
 );
