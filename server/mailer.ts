@@ -53,12 +53,101 @@ export async function sendApplicationEmails(
   app: ApplicationEmailData
 ): Promise<EmailDispatchResult> {
   const fileEnv = readLatestEnv();
+  const webhookUrl = (fileEnv.GMAIL_WEBHOOK_URL ?? process.env.GMAIL_WEBHOOK_URL)?.trim();
   const gmailUser = (fileEnv.GMAIL_USER ?? process.env.GMAIL_USER)?.trim();
   const gmailPass = (fileEnv.GMAIL_APP_PASSWORD ?? process.env.GMAIL_APP_PASSWORD)
     ?.replace(/\s+/g, '')
     .trim();
   const adminEmail =
     (fileEnv.ADMIN_EMAIL ?? process.env.ADMIN_EMAIL)?.trim() || gmailUser;
+
+  const safeName = escapeHtml(app.name);
+  const safeEmail = escapeHtml(app.email);
+  const safePhone = escapeHtml(app.phone);
+  const safeYear = escapeHtml(app.graduationYear);
+  const safeCourse = escapeHtml(app.course);
+  const safeId = escapeHtml(app.id);
+
+  const studentSubject = `Application Received (${app.id}) — Code:Hives Certification & Internship`;
+  const studentHtml = `
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
+        <div style="background: #0b0f19; padding: 20px 24px; color: #ffffff;">
+          <strong style="font-size: 20px;">Code<span style="color: #e31317;">:</span>Hives</strong>
+        </div>
+        <div style="padding: 24px;">
+          <p style="margin: 0 0 12px;">Hi <strong>${safeName}</strong>,</p>
+          <p style="margin: 0 0 18px; color: #475569;">
+            Your application for Certification &amp; Mentored Internship has been received.
+          </p>
+          <div style="background: #fff1f2; border: 1px solid rgba(227, 19, 23, 0.25); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
+            <div style="font-size: 12px; text-transform: uppercase; color: #e31317; font-weight: 700;">Reference ID</div>
+            <div style="font-size: 18px; font-weight: 800; margin-top: 2px;">${safeId}</div>
+          </div>
+          <p style="margin: 0 0 6px;"><strong>Track:</strong> ${safeCourse}</p>
+          <p style="margin: 0 0 18px;"><strong>Graduation Year:</strong> ${safeYear}</p>
+          <p style="margin: 0; color: #475569; font-size: 14px;">
+            Our admissions counselor will reach out to you within 24 hours.
+          </p>
+        </div>
+      </div>
+    `;
+
+  const adminSubject = `New Student Application (${app.id}): ${app.name}`;
+  const adminHtml = `
+      <div style="font-family: Inter, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
+        <div style="background: #e31317; padding: 18px 24px; color: #ffffff;">
+          <strong style="font-size: 18px;">New Student Application — ${safeId}</strong>
+        </div>
+        <div style="padding: 24px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <tr><td style="padding: 6px 0; color: #64748b;">Full Name</td><td style="padding: 6px 0; font-weight: 600;">${safeName}</td></tr>
+            <tr><td style="padding: 6px 0; color: #64748b;">Email</td><td style="padding: 6px 0; font-weight: 600;">${safeEmail}</td></tr>
+            <tr><td style="padding: 6px 0; color: #64748b;">Phone</td><td style="padding: 6px 0; font-weight: 600;">${safePhone}</td></tr>
+            <tr><td style="padding: 6px 0; color: #64748b;">Graduation Year</td><td style="padding: 6px 0; font-weight: 600;">${safeYear}</td></tr>
+            <tr><td style="padding: 6px 0; color: #64748b;">Course Track</td><td style="padding: 6px 0; font-weight: 600;">${safeCourse}</td></tr>
+          </table>
+        </div>
+      </div>
+    `;
+
+  if (webhookUrl && adminEmail) {
+    try {
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentEmail: app.email,
+          studentSubject,
+          studentHtml,
+          adminEmail,
+          adminSubject,
+          adminHtml,
+          replyTo: app.email,
+        }),
+      });
+      if (!response.ok) {
+        const text = await response.text().catch(() => '');
+        return {
+          sent: false,
+          studentEmailSent: false,
+          adminEmailSent: false,
+          reason: `Gmail webhook returned HTTP ${response.status}: ${text}`,
+        };
+      }
+      return {
+        sent: true,
+        studentEmailSent: true,
+        adminEmailSent: true,
+      };
+    } catch (err) {
+      return {
+        sent: false,
+        studentEmailSent: false,
+        adminEmailSent: false,
+        reason: `Gmail webhook request failed: ${String(err)}`,
+      };
+    }
+  }
 
   if (!gmailUser || !gmailPass || !adminEmail) {
     return {
@@ -80,17 +169,10 @@ export async function sendApplicationEmails(
     },
   });
 
-  const safeName = escapeHtml(app.name);
-  const safeEmail = escapeHtml(app.email);
-  const safePhone = escapeHtml(app.phone);
-  const safeYear = escapeHtml(app.graduationYear);
-  const safeCourse = escapeHtml(app.course);
-  const safeId = escapeHtml(app.id);
-
   const studentMailPromise = transporter.sendMail({
     from: `"Code:Hives Admissions" <${gmailUser}>`,
     to: app.email,
-    subject: `Application Received (${app.id}) — Code:Hives Certification & Internship`,
+    subject: studentSubject,
     text: [
       `Hi ${app.name},`,
       '',
@@ -103,35 +185,14 @@ export async function sendApplicationEmails(
       '',
       '— Code:Hives Team',
     ].join('\n'),
-    html: `
-      <div style="font-family: Inter, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
-        <div style="background: #0b0f19; padding: 20px 24px; color: #ffffff;">
-          <strong style="font-size: 20px;">Code<span style="color: #e31317;">:</span>Hives</strong>
-        </div>
-        <div style="padding: 24px;">
-          <p style="margin: 0 0 12px;">Hi <strong>${safeName}</strong>,</p>
-          <p style="margin: 0 0 18px; color: #475569;">
-            Your application for Certification &amp; Mentored Internship has been received.
-          </p>
-          <div style="background: #fff1f2; border: 1px solid rgba(227, 19, 23, 0.25); border-radius: 10px; padding: 14px 16px; margin-bottom: 18px;">
-            <div style="font-size: 12px; text-transform: uppercase; color: #e31317; font-weight: 700;">Reference ID</div>
-            <div style="font-size: 18px; font-weight: 800; margin-top: 2px;">${safeId}</div>
-          </div>
-          <p style="margin: 0 0 6px;"><strong>Track:</strong> ${safeCourse}</p>
-          <p style="margin: 0 0 18px;"><strong>Graduation Year:</strong> ${safeYear}</p>
-          <p style="margin: 0; color: #475569; font-size: 14px;">
-            Our admissions counselor will reach out to you within 24 hours.
-          </p>
-        </div>
-      </div>
-    `,
+    html: studentHtml,
   });
 
   const adminMailPromise = transporter.sendMail({
     from: `"Code:Hives Admissions" <${gmailUser}>`,
     to: adminEmail,
     replyTo: app.email,
-    subject: `New Student Application (${app.id}): ${app.name}`,
+    subject: adminSubject,
     text: [
       `New Code:Hives Application Received`,
       `Reference ID: ${app.id}`,
@@ -142,22 +203,7 @@ export async function sendApplicationEmails(
       `Track: ${app.course}`,
       `Submitted At: ${app.submittedAt}`,
     ].join('\n'),
-    html: `
-      <div style="font-family: Inter, Arial, sans-serif; max-width: 580px; margin: 0 auto; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;">
-        <div style="background: #e31317; padding: 18px 24px; color: #ffffff;">
-          <strong style="font-size: 18px;">New Student Application — ${safeId}</strong>
-        </div>
-        <div style="padding: 24px;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-            <tr><td style="padding: 6px 0; color: #64748b;">Full Name</td><td style="padding: 6px 0; font-weight: 600;">${safeName}</td></tr>
-            <tr><td style="padding: 6px 0; color: #64748b;">Email</td><td style="padding: 6px 0; font-weight: 600;">${safeEmail}</td></tr>
-            <tr><td style="padding: 6px 0; color: #64748b;">Phone</td><td style="padding: 6px 0; font-weight: 600;">${safePhone}</td></tr>
-            <tr><td style="padding: 6px 0; color: #64748b;">Graduation Year</td><td style="padding: 6px 0; font-weight: 600;">${safeYear}</td></tr>
-            <tr><td style="padding: 6px 0; color: #64748b;">Course Track</td><td style="padding: 6px 0; font-weight: 600;">${safeCourse}</td></tr>
-          </table>
-        </div>
-      </div>
-    `,
+    html: adminHtml,
   });
 
   const [studentResult, adminResult] = await Promise.allSettled([
