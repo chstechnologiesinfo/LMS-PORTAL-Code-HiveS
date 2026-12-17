@@ -1,0 +1,21 @@
+{
+  "name": "eduverse-portal-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Code:HiveS Ecosystem: Server (Port 5000), Student Portal (Port 9998), Admin Portal (Port 9999)",
+  "workspaces": [
+    "server",
+    "student-portal",
+    "super-admin-portal"
+  ],
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix student-portal && npm install --prefix super-admin-portal",
+    "dev:server": "npm run dev --prefix server",
+    "dev:student": "npm run dev --prefix student-portal",
+    "dev:admin": "npm run dev --prefix super-admin-portal",
+    "dev": "concurrently -n \"SERVER,STUDENT,ADMIN\" -c \"magenta,blue,purple\" \"npm:dev:server\" \"npm:dev:student\" \"npm:dev:admin\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
