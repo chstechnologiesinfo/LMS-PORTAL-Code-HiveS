@@ -19,7 +19,7 @@ export function Footer({ onApplyClick }: FooterProps) {
               <span className="brand-wordmark brand-wordmark--dark">
                 <span className="brand-wordmark-code">Code</span>
                 <span className="brand-wordmark-colon">:</span>
-                <span className="brand-wordmark-hives">Hives</span>
+                <span className="brand-wordmark-hives">HiveS</span>
               </span>
             </div>
             <p

@@ -52,7 +52,7 @@ export function CertificationSection({
                 <span className="brand-wordmark" style={{ fontSize: '1.2rem' }}>
                   <span className="brand-wordmark-code">Code</span>
                   <span className="brand-wordmark-colon">:</span>
-                  <span className="brand-wordmark-hives">Hives</span>
+                  <span className="brand-wordmark-hives">HiveS</span>
                 </span>
               </div>
               <span

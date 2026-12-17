@@ -50,7 +50,9 @@ const JOURNEY_STEPS = [
 export function TransformationSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isCaptureBlocked, setIsCaptureBlocked] = useState(false);
+  const [visibleCards, setVisibleCards] = useState<Record<string, boolean>>({});
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const mobileCardRefs = useRef<(HTMLElement | null)[]>([]);
 
   useEffect(() => {
     const handleBlur = () => setIsCaptureBlocked(true);
@@ -118,9 +120,162 @@ export function TransformationSection() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const cardId = entry.target.getAttribute('data-card-num');
+            if (cardId) {
+              setVisibleCards((prev) => ({ ...prev, [cardId]: true }));
+            }
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+
+    mobileCardRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section id="journey" className="section">
       <div className="container">
+        <div className="journey-mobile-wrapper">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+              flexWrap: 'wrap',
+              marginBottom: 20,
+            }}
+          >
+            <h2
+              className="section-title"
+              style={{ marginBottom: 0, flex: '1 1 280px' }}
+            >
+              Walk in as a Student. Step Out as an Industry-Ready Pro.
+            </h2>
+            <span className="eyebrow" style={{ marginBottom: 0, flexShrink: 0 }}>
+              <DoorOpen size={14} /> Campus to Career Gateway
+            </span>
+          </div>
+
+          <div
+            className="journey-mobile-carousel"
+            aria-label="Code:HiveS Journey Steps"
+          >
+            {JOURNEY_STEPS.map((step, index) => (
+              <article
+                key={step.num}
+                ref={(el) => {
+                  mobileCardRefs.current[index] = el;
+                }}
+                data-card-num={step.num}
+                className={`journey-mobile-card ${visibleCards[step.num] ? 'is-visible' : ''}`}
+              >
+                <div
+                  className="journey-mobile-card-media"
+                  onContextMenu={(e) => {
+                    if (step.contain) e.preventDefault();
+                  }}
+                >
+                  <img
+                    src={step.image}
+                    alt={step.alt}
+                    draggable={!step.contain}
+                    onDragStart={(e) => {
+                      if (step.contain) e.preventDefault();
+                    }}
+                    className={
+                      step.contain
+                        ? 'journey-mobile-img journey-mobile-img--contain cert-protected-target'
+                        : 'journey-mobile-img'
+                    }
+                  />
+                  {step.contain && (
+                    <div className="cert-watermark-overlay" aria-hidden="true">
+                      <div className="cert-watermark-grid">
+                        <span>CODE:HIVES SAMPLE</span>
+                        <span>VERIFIED PREVIEW</span>
+                        <span>DO NOT CAPTURE</span>
+                        <span>CODE:HIVES SAMPLE</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="journey-mobile-card-body">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="step-num">{step.num}</div>
+                    <span
+                      style={{
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
+                        color: 'var(--brand-crimson)',
+                      }}
+                    >
+                      {step.shortLabel}
+                    </span>
+                  </div>
+
+                  <h3 style={{ fontSize: '1.22rem', fontWeight: 800 }}>
+                    {step.title}
+                  </h3>
+
+                  <p
+                    style={{
+                      fontSize: '0.9rem',
+                      color: 'var(--text-secondary)',
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {step.desc}
+                  </p>
+
+                  <ul
+                    style={{
+                      listStyle: 'none',
+                      padding: 0,
+                      margin: '4px 0 0',
+                      display: 'grid',
+                      gap: 8,
+                      fontSize: '0.86rem',
+                      fontWeight: 500,
+                    }}
+                  >
+                    {step.highlights.map((item) => (
+                      <li
+                        key={item}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          padding: '8px 10px',
+                          borderRadius: 'var(--radius-sm)',
+                          background: 'var(--bg-page)',
+                          border: '1px solid var(--border-light)',
+                        }}
+                      >
+                        <CheckCircle2 size={15} color="#e31317" style={{ flexShrink: 0 }} />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
         <div ref={trackRef} className="scroll-story-track">
           <div className="scroll-story-sticky">
             <div

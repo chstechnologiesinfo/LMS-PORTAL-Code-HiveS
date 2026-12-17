@@ -34,7 +34,7 @@ export function Navbar({ onApplyClick }: NavbarProps) {
           <span className="brand-wordmark">
             <span className="brand-wordmark-code">Code</span>
             <span className="brand-wordmark-colon">:</span>
-            <span className="brand-wordmark-hives">Hives</span>
+            <span className="brand-wordmark-hives">HiveS</span>
           </span>
         </a>
 

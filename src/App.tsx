@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import { SplashScreen } from './components/SplashScreen';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { TransformationSection } from './components/TransformationSection';
@@ -13,6 +15,56 @@ import { ApplyModal } from './components/ApplyModal';
 export function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState('');
+  const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (window.location.hash) {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      );
+    }
+    window.scrollTo(0, 0);
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const lenis = new Lenis({
+      lerp: 0.09,
+      wheelMultiplier: 0.95,
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+    lenis.scrollTo(0, { immediate: true });
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    };
+    rafId = window.requestAnimationFrame(raf);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!lenisRef.current) return;
+    if (modalOpen) {
+      lenisRef.current.stop();
+    } else {
+      lenisRef.current.start();
+    }
+  }, [modalOpen]);
 
   const handleOpenApply = (defaultCourse?: string) => {
     setSelectedCourse(defaultCourse ?? '');
@@ -21,6 +73,7 @@ export function App() {
 
   return (
     <>
+      <SplashScreen />
       <Navbar onApplyClick={handleOpenApply} />
       <main>
         <HeroSection onApplyClick={handleOpenApply} />
