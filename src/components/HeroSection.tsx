@@ -9,26 +9,28 @@ export function HeroSection({ onApplyClick }: HeroSectionProps) {
   return (
     <section id="top" className="hero">
       <div className="container hero-grid">
-        <div>
-          <span className="eyebrow">
-            <Sparkles size={14} /> 2026 Certification & Internship Cohort
-          </span>
-          <h1 className="hero-title">
-            Turn <span className="accent">Ideas Into Impact</span> with Certified
-            Skills &amp; Real Internships.
-          </h1>
+        <div className="hero-copy">
+          <div className="hero-intro">
+            <span className="eyebrow">
+              <Sparkles size={14} /> 2026 Certification & Internship Cohort
+            </span>
+            <h1 className="hero-title">
+              Turn <span className="accent">Ideas Into Impact</span> with Certified
+              Skills &amp; Real Internships.
+            </h1>
 
-          <div className="hero-cta-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onApplyClick()}
-            >
-              Start Your Application <ArrowRight size={17} />
-            </button>
-            <a href="#courses" className="btn btn-secondary">
-              Browse Certified Courses
-            </a>
+            <div className="hero-cta-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onApplyClick()}
+              >
+                Start Your Application <ArrowRight size={17} />
+              </button>
+              <a href="#courses" className="btn btn-secondary">
+                Browse Certified Courses
+              </a>
+            </div>
           </div>
 
           <div className="hero-metrics">
