@@ -82,7 +82,7 @@ const server = Fastify({ logger: true });
 
 const allowedOrigins = (
   process.env.ALLOWED_ORIGINS ||
-  'http://localhost:5173,http://127.0.0.1:5173,https://chstechnologiesinfo.github.io'
+  'http://localhost:5173,http://127.0.0.1:5173,https://code-hives-web.onrender.com,https://chstechnologiesinfo.github.io'
 )
   .split(',')
   .map((origin) => origin.trim())

@@ -12,14 +12,29 @@ services:
       - key: FIREBASE_PROJECT_ID
         value: code-hives
       - key: ALLOWED_ORIGINS
-        value: https://chstechnologiesinfo.github.io,http://localhost:5173
+        value: https://code-hives-web.onrender.com,https://chstechnologiesinfo.github.io,http://localhost:5173
       - key: GMAIL_USER
         sync: false
       - key: GMAIL_APP_PASSWORD
         sync: false
       - key: ADMIN_EMAIL
         sync: false
+      - key: GMAIL_WEBHOOK_URL
+        sync: false
+      - key: GMAIL_WEBHOOK_SECRET
+        sync: false
       - key: ADMIN_API_KEY
         generateValue: true
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
+
+  - type: web
+    name: code-hives-web
+    runtime: static
+    buildCommand: npm install --include=dev && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_APPLICATIONS_API_URL
+        value: https://code-hives-api.onrender.com/api/applications
+      - key: VITE_BASE_PATH
+        value: /
