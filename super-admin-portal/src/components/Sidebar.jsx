@@ -10,7 +10,8 @@ import {
   ShieldCheck, 
   Lock,
   BookOpenCheck,
-  Briefcase
+  Briefcase,
+  Wallet
 } from 'lucide-react';
 
 export default function Sidebar({ 
@@ -29,10 +30,11 @@ export default function Sidebar({
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: null },
     { id: 'colleges', label: 'Assigned Colleges', icon: Building2, badge: adminsCount ? `${adminsCount} Colleges` : null },
     { id: 'students', label: 'Students Directory', icon: Users, badge: studentsCount ? `${studentsCount} Students` : 'CRUD' },
-    { id: 'certification-courses', label: 'Certification Courses', icon: BookOpenCheck, badge: certCoursesCount ? `${certCoursesCount} Courses` : 'Courses' },
     { id: 'internship-courses', label: 'Internship Courses', icon: Briefcase, badge: internshipCoursesCount ? `${internshipCoursesCount} Tracks` : 'Tracks' },
-    { id: 'placements', label: 'Placement Controls', icon: Lock, badge: 'Student Locks' },
+    { id: 'certification-courses', label: 'Certification Courses', icon: BookOpenCheck, badge: certCoursesCount ? `${certCoursesCount} Courses` : 'Courses' },
     { id: 'certifications', label: 'Certification Block', icon: Award, badge: pendingCertificationsCount > 0 ? `${pendingCertificationsCount} Pending` : null, alert: pendingCertificationsCount > 0 },
+    { id: 'placements', label: 'Placement Block', icon: Lock, badge: 'Student Locks' },
+    { id: 'college-payments', label: 'College Payments', icon: Wallet, badge: 'Rate Plans' },
     { id: 'payments', label: 'Payment Block', icon: CreditCard, badge: 'Profit Engine' },
     { id: 'profile', label: 'Profile Menu', icon: UserCircle, badge: 'Security' }
   ];

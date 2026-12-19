@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Users, 
@@ -49,7 +49,7 @@ const DEFAULT_DEPARTMENTS = [
   'Mechanical Engineering'
 ];
 
-const DEFAULT_YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const GRADUATION_YEARS = Array.from({ length: 51 }, (_, i) => String(2000 + i));
 const DEFAULT_SEMESTERS = [
   '1st Semester', '2nd Semester', '3rd Semester', '4th Semester',
   '5th Semester', '6th Semester', '7th Semester', '8th Semester'
@@ -75,6 +75,22 @@ export default function StudentsTab({
   const [activeStudent, setActiveStudent] = useState(null);
   const [selectedCourseToAdd, setSelectedCourseToAdd] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createError, setCreateError] = useState('');
+
+  useEffect(() => {
+    const isAnyModalOpen = isCreateModalOpen || isEditModalOpen || isViewModalOpen;
+    if (isAnyModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isCreateModalOpen, isEditModalOpen, isViewModalOpen]);
+
+  const stripDigits = (val) => val.replace(/[0-9]/g, '');
+  const onlyDigits = (val, maxLen) => val.replace(/\D/g, '').slice(0, maxLen);
 
   // Password Visibility States
   const [showPassword, setShowPassword] = useState(false);
@@ -86,15 +102,15 @@ export default function StudentsTab({
     name: '',
     rollNo: '',
     email: '',
-    password: 'student@123',
+    password: '',
     phone: '',
-    collegeId: admins[0]?.collegeId || 'col-1',
-    department: DEFAULT_DEPARTMENTS[0],
-    year: '3rd Year',
-    semester: '6th Semester',
-    cgpa: '8.50',
+    collegeId: '',
+    department: '',
+    year: '',
+    semester: '',
+    cgpa: '',
     feePaid: false,
-    initialCourseId: courses[0]?.id || ''
+    initialCourseId: ''
   };
   const [formData, setFormData] = useState(initialCreateForm);
 
@@ -185,11 +201,35 @@ export default function StudentsTab({
   };
 
   // Open Handlers
+  const generateStudentPassword = () => {
+    const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const lower = 'abcdefghijklmnopqrstuvwxyz';
+    const digits = '0123456789';
+    const all = upper + lower + digits;
+    const chars = [
+      upper[Math.floor(Math.random() * upper.length)],
+      upper[Math.floor(Math.random() * upper.length)],
+      lower[Math.floor(Math.random() * lower.length)],
+      lower[Math.floor(Math.random() * lower.length)],
+      digits[Math.floor(Math.random() * digits.length)],
+      digits[Math.floor(Math.random() * digits.length)],
+    ];
+    for (let i = chars.length; i < 14; i++) {
+      chars.push(all[Math.floor(Math.random() * all.length)]);
+    }
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    return chars.join('');
+  };
+
   const handleOpenCreate = () => {
+    setCreateError('');
     setFormData({
       ...initialCreateForm,
-      collegeId: admins[0]?.collegeId || (students[0]?.collegeId || 'col-1'),
-      password: `Student@${Math.floor(1000 + Math.random() * 9000)}`
+      rollNo: `STU-${Math.floor(10000 + Math.random() * 90000)}`,
+      password: generateStudentPassword()
     });
     setShowPassword(false);
     setIsCreateModalOpen(true);
@@ -260,6 +300,21 @@ export default function StudentsTab({
   // CRUD Submissions
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    setCreateError('');
+
+    if (!formData.name?.trim() || /[0-9]/.test(formData.name)) {
+      setCreateError('Student Full Name must not contain numbers.');
+      return;
+    }
+    if (!formData.email?.trim().toLowerCase().endsWith('@gmail.com')) {
+      setCreateError('Official Student Email must end with @gmail.com.');
+      return;
+    }
+    if (!/^\d{10}$/.test(formData.phone || '')) {
+      setCreateError('Contact Phone must contain exactly 10 numeric digits.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await createStudent(formData);
@@ -268,11 +323,11 @@ export default function StudentsTab({
         showToast(`Student ${formData.name} registered successfully!`);
         if (onRefresh) onRefresh();
       } else {
-        alert(res?.message || 'Failed to onboard student');
+        setCreateError(res?.message || 'Failed to onboard student');
       }
     } catch (err) {
       console.error(err);
-      alert('Error creating student');
+      setCreateError('Error creating student');
     } finally {
       setIsSubmitting(false);
     }
@@ -445,10 +500,12 @@ export default function StudentsTab({
                     <button
                       type="button"
                       onClick={() => {
+                        setCreateError('');
                         setFormData({
                           ...initialCreateForm,
-                          collegeId: group.collegeId || admins[0]?.collegeId || 'col-1',
-                          password: `Student@${Math.floor(1000 + Math.random() * 9000)}`
+                          rollNo: `STU-${Math.floor(10000 + Math.random() * 90000)}`,
+                          password: generateStudentPassword(),
+                          collegeId: group.collegeId || ''
                         });
                         setShowPassword(false);
                         setIsCreateModalOpen(true);
@@ -915,9 +972,9 @@ export default function StudentsTab({
       {/* 2. ONBOARD NEW STUDENT MODAL */}
       {/* ========================================================= */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 overscroll-contain">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-purple-600" />
                 <h3 className="font-bold text-base text-slate-900 dark:text-white">Onboard New Student</h3>
@@ -930,16 +987,22 @@ export default function StudentsTab({
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
+            <form onSubmit={handleCreateSubmit} className="space-y-3">
+              {createError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{createError}</span>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Student Full Name *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Rahul Sharma"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, name: stripDigits(e.target.value) })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
@@ -949,7 +1012,6 @@ export default function StudentsTab({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. KITS2023CS099"
                     value={formData.rollNo}
                     onChange={(e) => setFormData({ ...formData, rollNo: e.target.value })}
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -959,11 +1021,10 @@ export default function StudentsTab({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Official Student Email *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Official Student Email (@gmail.com) *</label>
                   <input
                     type="email"
                     required
-                    placeholder="rahul.sharma@student.kits.edu"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -971,13 +1032,15 @@ export default function StudentsTab({
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Contact Phone</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Contact Phone (10 Digits) *</label>
                   <input
                     type="text"
-                    placeholder="+91 98765 00000"
+                    inputMode="numeric"
+                    maxLength={10}
+                    required
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    onChange={(e) => setFormData({ ...formData, phone: onlyDigits(e.target.value, 10) })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
               </div>
@@ -991,7 +1054,7 @@ export default function StudentsTab({
                   </label>
                   <button
                     type="button"
-                    onClick={() => setFormData({ ...formData, password: `Student@${Math.floor(1000 + Math.random() * 9000)}` })}
+                    onClick={() => setFormData({ ...formData, password: generateStudentPassword() })}
                     className="text-[10px] text-purple-600 dark:text-purple-400 hover:underline cursor-pointer font-bold"
                   >
                     Generate Password
@@ -1003,7 +1066,6 @@ export default function StudentsTab({
                     required
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="Enter login password"
                     className="w-full pl-9 pr-10 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                   <Key className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1021,10 +1083,12 @@ export default function StudentsTab({
               <div>
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Assigned College / Campus *</label>
                 <select
+                  required
                   value={formData.collegeId}
                   onChange={(e) => setFormData({ ...formData, collegeId: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-semibold"
                 >
+                  <option value="">Select College / Campus</option>
                   {admins.map(adm => (
                     <option key={adm.collegeId} value={adm.collegeId}>
                       {adm.collegeName} ({adm.collegeCode})
@@ -1033,7 +1097,7 @@ export default function StudentsTab({
                 </select>
               </div>
 
-              {/* Department & CGPA */}
+              {/* Department & Graduation Year */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Department</label>
@@ -1042,6 +1106,7 @@ export default function StudentsTab({
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
+                    <option value="">Select Department</option>
                     {DEFAULT_DEPARTMENTS.map(d => (
                       <option key={d} value={d}>{d}</option>
                     ))}
@@ -1049,41 +1114,15 @@ export default function StudentsTab({
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Cumulative CGPA</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 8.75"
-                    value={formData.cgpa}
-                    onChange={(e) => setFormData({ ...formData, cgpa: e.target.value })}
-                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  />
-                </div>
-              </div>
-
-              {/* Academic Year & Semester */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Academic Year</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Graduation Year</label>
                   <select
                     value={formData.year}
                     onChange={(e) => setFormData({ ...formData, year: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
-                    {DEFAULT_YEARS.map(y => (
+                    <option value="">Select Graduation Year</option>
+                    {GRADUATION_YEARS.map(y => (
                       <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Semester</label>
-                  <select
-                    value={formData.semester}
-                    onChange={(e) => setFormData({ ...formData, semester: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  >
-                    {DEFAULT_SEMESTERS.map(s => (
-                      <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
                 </div>
@@ -1106,23 +1145,36 @@ export default function StudentsTab({
                 </select>
               </div>
 
-              {/* Fee Payment Status Toggle */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              {/* Fee Payment Status Buttons: PAID (green) & Not Paid (red) */}
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <span className="text-xs font-bold text-slate-900 dark:text-white block">Fee Payment Status</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Mark whether this student has paid the enrollment fee</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Select whether this student has paid the enrollment fee</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setFormData({ ...formData, feePaid: !formData.feePaid })}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
-                    formData.feePaid
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                  }`}
-                >
-                  {formData.feePaid ? 'Paid' : 'Not Paid'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, feePaid: true })}
+                    className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                      formData.feePaid
+                        ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-500/40'
+                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
+                    }`}
+                  >
+                    PAID
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, feePaid: false })}
+                    className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                      !formData.feePaid
+                        ? 'bg-rose-600 text-white shadow-sm ring-2 ring-rose-500/40'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20'
+                    }`}
+                  >
+                    Not Paid
+                  </button>
+                </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
@@ -1292,13 +1344,13 @@ export default function StudentsTab({
               {/* Academic Year & Semester */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Academic Year</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Graduation Year</label>
                   <select
-                    value={editFormData.year}
+                    value={GRADUATION_YEARS.includes(String(editFormData.year)) ? String(editFormData.year) : '2027'}
                     onChange={(e) => setEditFormData({ ...editFormData, year: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
-                    {DEFAULT_YEARS.map(y => (
+                    {GRADUATION_YEARS.map(y => (
                       <option key={y} value={y}>{y}</option>
                     ))}
                   </select>

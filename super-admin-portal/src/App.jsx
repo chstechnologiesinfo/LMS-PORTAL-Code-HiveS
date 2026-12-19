@@ -6,6 +6,7 @@ import AdminBlockTab from './components/AdminBlockTab';
 import TrainersTab from './components/TrainersTab';
 import CertificationBlockTab from './components/CertificationBlockTab';
 import PaymentBlockTab from './components/PaymentBlockTab';
+import CollegePaymentsTab from './components/CollegePaymentsTab';
 import ProfileTab from './components/ProfileTab';
 import PlacementBlockTab from './components/PlacementBlockTab';
 import CertificationCoursesTab from './components/CertificationCoursesTab';
@@ -253,6 +254,13 @@ export default function App() {
                     students={students}
                     courses={allCourses}
                     onRefresh={() => loadAllData(true)}
+                  />
+                )}
+
+                {activeTab === 'college-payments' && (
+                  <CollegePaymentsTab 
+                    admins={admins}
+                    students={students}
                   />
                 )}
 

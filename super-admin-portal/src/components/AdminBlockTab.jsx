@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Building2, 
   UserPlus, 
@@ -28,6 +28,18 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
   const [formError, setFormError] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
 
+  useEffect(() => {
+    const isAnyModalOpen = isCreateModalOpen || isEditModalOpen || isViewModalOpen;
+    if (isAnyModalOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isCreateModalOpen, isEditModalOpen, isViewModalOpen]);
+
   const stripDigits = (val) => val.replace(/[0-9]/g, '');
   const onlyDigits = (val, maxLen) => val.replace(/\D/g, '').slice(0, maxLen);
 
@@ -55,7 +67,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
     pincode: '',
     phone: '',
     address: '',
-    affiliation: 'Autonomous / AICTE Approved'
+    affiliation: ''
   });
 
   const filteredAdmins = (admins || []).filter(a => 
@@ -74,9 +86,9 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
       name: '',
       email: '',
       pincode: '',
-      phone: '98' + Math.floor(10000000 + Math.random() * 90000000),
-      address: 'Knowledge Campus, Tech Zone, India',
-      affiliation: 'Autonomous / AICTE Approved'
+      phone: '',
+      address: '',
+      affiliation: ''
     });
     setIsCreateModalOpen(true);
   };
@@ -342,7 +354,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
 
       {/* CREATE ADMIN MODAL */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 overscroll-contain">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
@@ -371,7 +383,6 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     required
                     value={formData.collegeName}
                     onChange={(e) => setFormData({ ...formData, collegeName: stripDigits(e.target.value) })}
-                    placeholder="e.g. National Institute of Tech"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
@@ -396,7 +407,6 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: stripDigits(e.target.value) })}
-                    placeholder="e.g. Dr. Harish Chandra"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
@@ -408,7 +418,6 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="info@college.edu"
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
@@ -423,7 +432,6 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                   required
                   value={formData.pincode}
                   onChange={(e) => setFormData({ ...formData, pincode: onlyDigits(e.target.value, 6) })}
-                  placeholder="e.g. 533003"
                   className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
               </div>
@@ -447,7 +455,6 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     maxLength={10}
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: onlyDigits(e.target.value, 10) })}
-                    placeholder="e.g. 9876543210"
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
@@ -459,7 +466,6 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                   type="text"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="e.g. Ring Road, Phase 2, Bangalore"
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
               </div>
