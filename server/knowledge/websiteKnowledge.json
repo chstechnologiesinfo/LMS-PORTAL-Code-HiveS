@@ -1,0 +1,55 @@
+{
+  "platform_name": "Code:HiveS",
+  "assistant_name": "CHS BOT",
+  "tagline": "Welcome to Your Future - Learn Today, Lead Tomorrow!",
+  "total_internship_courses": 4,
+  "courses": [
+    {
+      "title": "Full-Stack React & TypeScript Engineering",
+      "category": "Software Engineering",
+      "duration": "12 Weeks",
+      "internship": "8-Week Live Internship",
+      "skills": ["React 19", "TypeScript", "Node.js", "PostgreSQL"]
+    },
+    {
+      "title": "Applied AI, Python & Data Analytics",
+      "category": "Data & AI",
+      "duration": "10 Weeks",
+      "internship": "8-Week Live Internship",
+      "skills": ["Python", "PyTorch", "SQL", "LLM Workflows"]
+    },
+    {
+      "title": "UI/UX Product Design & Brand Strategy",
+      "category": "Product & Design",
+      "duration": "8 Weeks",
+      "internship": "6-Week Studio Internship",
+      "skills": ["Figma", "Design Systems", "UX Research", "Prototyping"]
+    },
+    {
+      "title": "Cloud Architecture & DevOps Automation",
+      "category": "Cloud & DevOps",
+      "duration": "10 Weeks",
+      "internship": "8-Week Live Internship",
+      "skills": ["Docker", "Kubernetes", "Terraform", "CI/CD"]
+    }
+  ],
+  "journey_steps": [
+    "01 Start Internship: Step through the door into a live mentored internship (6-8 weeks).",
+    "02 Get Certified: Earn your verified Code:HiveS credential backed by project proof.",
+    "03 Learn & Build: Master industry-first curriculum through live mentor-led sprints."
+  ],
+  "registration": {
+    "instructions": "Click 'Apply 2026 Cohort' or 'Start Your Application' on the website, enter your Full Name, Email, 10-digit Phone Number, Graduation Year (2000-2040), and Preferred Certification Track, and submit. You will receive a Reference ID (e.g. CHS-2026-1001) and a confirmation email, and our admissions team will reach out within 24 hours."
+  },
+  "certificates": {
+    "eligibility": "Complete the certification coursework, pass real-world code reviews, and complete the capstone evaluation.",
+    "issuer": "Code:HiveS"
+  },
+  "support": {
+    "email": "chstechnologiesinfo@gmail.com"
+  },
+  "important_disclosures": [
+    "Do not claim government, university or accreditation recognition unless verified and authorised.",
+    "Do not ask for passwords, OTPs or card details."
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "fallbackReply": "Sorry, I don't have that exact info right now. Please contact chstechnologiesinfo@gmail.com or click Apply to submit your inquiry.",
+  "entries": [
+    {
+      "id": "internship",
+      "keywords": [
+        "how many internship",
+        "internship",
+        "internships",
+        "stipend",
+        "placement"
+      ],
+      "reply": "There are 4 internship courses on the website:\n- Full-Stack React & TypeScript Engineering\n- Applied AI, Python & Data Analytics\n- UI/UX Product Design & Brand Strategy\n- Cloud Architecture & DevOps Automation"
+    },
+    {
+      "id": "courses",
+      "keywords": [
+        "explore",
+        "course",
+        "courses",
+        "certification",
+        "track",
+        "tracks",
+        "program",
+        "programs"
+      ],
+      "reply": "Coming Soon"
+    },
+    {
+      "id": "registration",
+      "keywords": [
+        "register",
+        "registration",
+        "apply",
+        "enroll",
+        "admission",
+        "join",
+        "form"
+      ],
+      "reply": "Click on \"Apply 2026 Cohort\" and fill in your details:\n• Name\n• Email ID\n• Phone Number\n• Graduation Year\n• Select Interested Course\nFinally, click on Submit."
+    },
+    {
+      "id": "certificate",
+      "keywords": [
+        "certificate",
+        "certificates",
+        "certified",
+        "credential",
+        "eligibility"
+      ],
+      "reply": "Complete the certification coursework, pass real-world code reviews, and finish the capstone evaluation to earn your verified Code:HiveS certificate.\n\nIf you have completed your certification, please mail chstechnologiesinfo@gmail.com."
+    },
+    {
+      "id": "support",
+      "keywords": [
+        "support",
+        "contact",
+        "email",
+        "reach",
+        "phone"
+      ],
+      "reply": "You can reach the Code:HiveS support team at chstechnologiesinfo@gmail.com."
+    },
+    {
+      "id": "greeting",
+      "keywords": [
+        "hi",
+        "hii",
+        "hiii",
+        "hello",
+        "helo",
+        "hey",
+        "hi there",
+        "hello there",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "namaste",
+        "greetings"
+      ],
+      "reply": "Hello! Welcome to Code:HiveS. I'm glad to assist you today—please let me know if you'd like help with our internship courses, registration, certificates, or support."
+    }
+  ]
+}

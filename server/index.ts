@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sendApplicationEmails } from './mailer.ts';
 import { getFirestoreDb, getFirestoreStatus } from './firebase.ts';
+import chsBotRoutes from './routes/chsBot.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ENV_FILE = path.resolve(__dirname, '..', '.env');
@@ -109,6 +110,8 @@ await server.register(rateLimit, {
     retryAfter: context.after,
   }),
 });
+
+await server.register(chsBotRoutes);
 
 server.get('/api/health', async () => {
   return {
