@@ -178,7 +178,9 @@
 .chsbot-footer { padding: 8px; color: #9ca3af; background: white; border-top: 1px solid #f3f4f6; text-align: center; font-size: 10px; }
 @media (max-width: 520px) {
   .chsbot-root { right: 12px; bottom: 12px; }
-  .chsbot-panel { width: calc(100vw - 24px); height: min(690px, calc(100dvh - 24px)); border-radius: 18px; }
+  .chsbot-panel { width: min(330px, calc(100vw - 28px)); height: min(470px, calc(100dvh - 96px)); border-radius: 18px; }
+  .chsbot-header { min-height: 68px; padding: 10px 12px; }
+  .chsbot-header-avatar { width: 44px; height: 52px; flex: 0 0 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chsbot-panel, .chsbot-typing span { animation: none; }
