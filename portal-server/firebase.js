@@ -130,6 +130,9 @@ function stripUndefined(value) {
 
 function sanitizeFirestoreDoc(obj) {
   const clean = stripUndefined(obj);
+  if (typeof clean === 'string' && Buffer.byteLength(clean, 'utf8') > 900000) {
+    return '[omitted-large-data-uri]';
+  }
   if (Array.isArray(clean)) {
     return clean.map((item) =>
       Array.isArray(item)
@@ -206,25 +209,12 @@ export async function loadOrSeedFirestore(fallbackData) {
       firestore.collection(TABLES.websiteConfig).doc('portal_settings').get(),
     ]);
 
-    const hasAnyStructuredData =
-      superAdminDoc.exists ||
-      !collegesSnap.empty ||
-      !studentsSnap.empty ||
-      !coursesSnap.empty ||
-      !trainersSnap.empty ||
-      websiteConfigDoc.exists;
-
-    if (!hasAnyStructuredData && fallbackData) {
-      await persistToFirestore(fallbackData);
-      return fallbackData;
-    }
-
     const base = fallbackData ? { ...fallbackData } : {};
-    return {
+    const mergedData = {
       ...base,
       ...(superAdminDoc.exists ? { superAdmin: superAdminDoc.data() } : {}),
-      admins: collegesSnap.docs.map((d) => d.data()),
-      students: studentsSnap.docs.map((d) => d.data()),
+      admins: collegesSnap.empty ? base.admins || [] : collegesSnap.docs.map((d) => d.data()),
+      students: studentsSnap.empty ? base.students || [] : studentsSnap.docs.map((d) => d.data()),
       courses: coursesSnap.empty ? base.courses || [] : coursesSnap.docs.map((d) => d.data()),
       trainers: trainersSnap.empty ? base.trainers || [] : trainersSnap.docs.map((d) => d.data()),
       certifications: certificationsSnap.docs.map((d) => d.data()),
@@ -237,6 +227,20 @@ export async function loadOrSeedFirestore(fallbackData) {
       ...(websiteConfigDoc.exists ? { websiteConfig: websiteConfigDoc.data() } : {}),
       ...(portalSettingsDoc.exists ? { portalSettings: portalSettingsDoc.data() } : {}),
     };
+
+    const needsSeed =
+      !superAdminDoc.exists ||
+      collegesSnap.empty ||
+      coursesSnap.empty ||
+      trainersSnap.empty ||
+      !financialsDoc.exists ||
+      !websiteConfigDoc.exists;
+
+    if (needsSeed) {
+      await persistToFirestore(mergedData);
+    }
+
+    return mergedData;
   } catch (err) {
     console.error('Failed to load structured Firestore tables, using local data.json:', err);
     return fallbackData;
@@ -247,7 +251,7 @@ export async function persistToFirestore(data) {
   const firestore = getFirestoreDb();
   if (!firestore || !data) return;
 
-  await Promise.all([
+  const results = await Promise.allSettled([
     data.superAdmin
       ? firestore
           .collection(TABLES.superAdminUsers)
@@ -283,6 +287,11 @@ export async function persistToFirestore(data) {
           .set(sanitizeFirestoreDoc(data.portalSettings))
       : Promise.resolve(),
   ]);
+  results.forEach((r, idx) => {
+    if (r.status === 'rejected') {
+      console.error(`Firestore table sync #${idx} failed:`, r.reason?.message || r.reason);
+    }
+  });
 }
 
 export function queueFirestoreSync(data) {
