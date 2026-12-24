@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Menu, X, ArrowRight } from 'lucide-react';
+import { useWebsiteConfig } from '../context/WebsiteConfigContext';
 
 interface NavbarProps {
   onApplyClick: (defaultCourse?: string) => void;
@@ -7,6 +8,7 @@ interface NavbarProps {
 
 export function Navbar({ onApplyClick }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const cfg = useWebsiteConfig();
 
   const navItems = [
     { label: 'Journey', href: '#journey' },
@@ -55,7 +57,7 @@ export function Navbar({ onApplyClick }: NavbarProps) {
             className="btn btn-primary"
             onClick={() => onApplyClick()}
           >
-            Apply 2026 Cohort <ArrowRight size={16} />
+            {cfg.navApplyText || 'Apply 2026 Cohort'} <ArrowRight size={16} />
           </button>
         </div>
 

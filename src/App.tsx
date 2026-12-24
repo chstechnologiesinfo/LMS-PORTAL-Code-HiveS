@@ -12,6 +12,7 @@ import { TestimonialsAndFaq } from './components/TestimonialsAndFaq';
 import { Footer } from './components/Footer';
 import { ApplyModal } from './components/ApplyModal';
 import { CHSBot } from './components/CHSBot';
+import { WebsiteConfigProvider } from './context/WebsiteConfigContext';
 
 export function App() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -73,7 +74,7 @@ export function App() {
   };
 
   return (
-    <>
+    <WebsiteConfigProvider>
       <SplashScreen />
       <Navbar onApplyClick={handleOpenApply} />
       <main>
@@ -92,7 +93,7 @@ export function App() {
         onClose={() => setModalOpen(false)}
       />
       <CHSBot onOpenApply={handleOpenApply} />
-    </>
+    </WebsiteConfigProvider>
   );
 }
 

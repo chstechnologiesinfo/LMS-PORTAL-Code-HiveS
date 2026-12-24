@@ -1,27 +1,50 @@
 import { useState } from 'react';
 import { ChevronDown, Quote } from 'lucide-react';
 import { TESTIMONIALS, FAQS } from '../data/programData';
+import { useWebsiteConfig } from '../context/WebsiteConfigContext';
 
 export function TestimonialsAndFaq() {
+  const cfg = useWebsiteConfig();
   const [openFaqId, setOpenFaqId] = useState<string>(FAQS[0].id);
+
+  const testimonials = cfg.testimonialsList?.length
+    ? cfg.testimonialsList.map((item, idx) => ({
+        id: `cfg-t-${idx}`,
+        name: item.name,
+        role: item.role,
+        company: '',
+        course: item.track,
+        quote: item.quote,
+      }))
+    : TESTIMONIALS;
+
+  const faqs = cfg.faqList?.length
+    ? cfg.faqList.map((item, idx) => ({
+        id: `cfg-faq-${idx}`,
+        question: item.q,
+        answer: item.a,
+      }))
+    : FAQS;
 
   return (
     <>
       <section className="section" style={{ background: '#ffffff' }}>
         <div className="container">
           <div className="section-header centered">
-            <span className="eyebrow">Student Outcomes</span>
+            <span className="eyebrow">
+              {cfg.testimonialsEyebrow || 'Student Outcomes'}
+            </span>
             <h2 className="section-title">
-              From First Commit to Full-Time Offer
+              {cfg.testimonialsHeading || 'From First Commit to Full-Time Offer'}
             </h2>
             <p className="section-subtitle">
-              Hear from students who turned their Code:HiveS certification and
-              internship into careers at fast-growing tech teams.
+              {cfg.testimonialsSubtitle ||
+                'Hear from students who turned their Code:HiveS certification and internship into careers at fast-growing tech teams.'}
             </p>
           </div>
 
           <div className="testimonials-grid">
-            {TESTIMONIALS.map((item) => (
+            {testimonials.map((item) => (
               <article key={item.id} className="testimonial-card">
                 <div>
                   <Quote size={24} color="#e31317" style={{ marginBottom: 14 }} />
@@ -46,7 +69,7 @@ export function TestimonialsAndFaq() {
                     {item.name}
                   </div>
                   <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                    {item.role} &middot; {item.company}
+                    {item.company ? `${item.role} · ${item.company}` : item.role}
                   </div>
                   <div
                     style={{
@@ -68,12 +91,14 @@ export function TestimonialsAndFaq() {
       <section id="faq" className="section">
         <div className="container">
           <div className="section-header centered">
-            <span className="eyebrow">Got Questions?</span>
-            <h2 className="section-title">Frequently Asked Questions</h2>
+            <span className="eyebrow">{cfg.faqEyebrow || 'Got Questions?'}</span>
+            <h2 className="section-title">
+              {cfg.faqHeading || 'Frequently Asked Questions'}
+            </h2>
           </div>
 
           <div className="faq-list">
-            {FAQS.map((faq) => {
+            {faqs.map((faq) => {
               const isOpen = openFaqId === faq.id;
               return (
                 <div key={faq.id} className="faq-item">

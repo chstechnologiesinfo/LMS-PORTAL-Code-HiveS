@@ -1,8 +1,18 @@
+import { useWebsiteConfig } from '../context/WebsiteConfigContext';
+
 interface FooterProps {
   onApplyClick: (defaultCourse?: string) => void;
 }
 
+const STUDENT_PORTAL_URL =
+  import.meta.env.VITE_STUDENT_PORTAL_URL ||
+  (import.meta.env.PROD
+    ? 'https://code-hives-student-portal.onrender.com/'
+    : 'http://localhost:9998/');
+
 export function Footer({ onApplyClick }: FooterProps) {
+  const cfg = useWebsiteConfig();
+
   return (
     <footer className="footer">
       <div className="container">
@@ -30,9 +40,8 @@ export function Footer({ onApplyClick }: FooterProps) {
                 lineHeight: 1.65,
               }}
             >
-              Empowering students to turn classroom knowledge into verified
-              certifications, real-world internships, and high-growth tech
-              careers.
+              {cfg.footerDescription ||
+                'Empowering students to turn classroom knowledge into verified certifications, real-world internships, and high-growth tech careers.'}
             </p>
           </div>
 
@@ -47,11 +56,13 @@ export function Footer({ onApplyClick }: FooterProps) {
           </div>
 
           <div>
-            <h4 style={{ fontSize: '0.98rem', marginBottom: 14 }}>Internships</h4>
+            <h4 style={{ fontSize: '0.98rem', marginBottom: 14 }}>Portals &amp; Links</h4>
             <div className="footer-links">
+              <a href={STUDENT_PORTAL_URL} target="_blank" rel="noreferrer">
+                Student LMS Portal
+              </a>
               <a href="#internships">2026 Cohort</a>
               <a href="#journey">Campus to Career</a>
-              <a href="#mentorship">Mentorship Panels</a>
               <a href="#faq">Program FAQ</a>
             </div>
           </div>
@@ -65,21 +76,26 @@ export function Footer({ onApplyClick }: FooterProps) {
                 marginBottom: 14,
               }}
             >
-              Applications for the 2026 internship-backed cohorts are now open.
+              {cfg.footerCtaText ||
+                'Applications for the 2026 internship-backed cohorts are now open.'}
             </p>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => onApplyClick()}
             >
-              Apply Now
+              {cfg.footerCtaBtn || 'Apply Now'}
             </button>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <span>&copy; 2026 Code:HiveS Academy. All rights reserved.</span>
-          <span>Certified Courses &middot; Student Internships &middot; Career Launchpad</span>
+          <span>
+            {cfg.footerCopyright || '© 2026 Code:HiveS Academy. All rights reserved.'}
+          </span>
+          <span>
+            {cfg.footerTagline || 'Certified Courses · Student Internships · Career Launchpad'}
+          </span>
         </div>
       </div>
     </footer>

@@ -1,6 +1,9 @@
-node_modules/
-dist/
+**/node_modules/
+**/dist/
 .env
+**/.env
 server/data/
 server/firebase-service-account.json
+portal-server/firebase-service-account.json
 *-firebase-adminsdk-*.json
+tsconfig.tsbuildinfo

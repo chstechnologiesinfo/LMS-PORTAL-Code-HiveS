@@ -27,12 +27,6 @@ services:
         generateValue: true
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
-      - key: AI_API_KEY
-        sync: false
-      - key: AI_BASE_URL
-        value: https://api.groq.com/openai/v1
-      - key: AI_MODEL
-        value: openai/gpt-oss-20b
 
   - type: web
     name: code-hives-web
@@ -42,5 +36,51 @@ services:
     envVars:
       - key: VITE_APPLICATIONS_API_URL
         value: https://code-hives-api.onrender.com/api/applications
+      - key: VITE_PORTAL_CONFIG_URL
+        value: https://code-hives-portal-api.onrender.com/api/website-config
+      - key: VITE_STUDENT_PORTAL_URL
+        value: https://code-hives-student-portal.onrender.com/
       - key: VITE_BASE_PATH
         value: /
+
+  - type: web
+    name: code-hives-portal-api
+    runtime: node
+    plan: free
+    rootDir: portal-server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FIREBASE_PROJECT_ID
+        value: code-hives
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+
+  - type: web
+    name: code-hives-super-admin
+    runtime: static
+    rootDir: super-admin-portal
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://code-hives-portal-api.onrender.com/api
+      - key: VITE_WEBSITE_URL
+        value: https://code-hives-web.onrender.com/
+
+  - type: web
+    name: code-hives-student-portal
+    runtime: static
+    rootDir: student-portal
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://code-hives-portal-api.onrender.com/api
