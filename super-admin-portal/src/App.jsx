@@ -8,6 +8,7 @@ import CertificationBlockTab from './components/CertificationBlockTab';
 import PaymentBlockTab from './components/PaymentBlockTab';
 import CollegePaymentsTab from './components/CollegePaymentsTab';
 import WebsiteControlTab from './components/WebsiteControlTab';
+import StudentPaymentsTab from './components/StudentPaymentsTab';
 import ProfileTab from './components/ProfileTab';
 import PlacementBlockTab from './components/PlacementBlockTab';
 import CertificationCoursesTab from './components/CertificationCoursesTab';
@@ -82,11 +83,11 @@ export default function App() {
     }
   };
 
-  // Enforce dark theme permanently for Super Admin portal
+  // Enforce clean white & red theme for Super Admin portal
   useEffect(() => {
-    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('dark');
     try {
-      localStorage.setItem('eduverse.superadmin.theme', 'dark');
+      localStorage.setItem('eduverse.superadmin.theme', 'light');
     } catch (e) {}
   }, []);
 
@@ -245,6 +246,13 @@ export default function App() {
                   />
                 )}
 
+                {activeTab === 'student-payments' && (
+                  <StudentPaymentsTab
+                    students={students}
+                    onRefresh={() => loadAllData(true)}
+                  />
+                )}
+
                 {activeTab === 'certification-courses' && (
                   <CertificationCoursesTab 
                     courses={allCourses}
@@ -269,6 +277,8 @@ export default function App() {
                 {activeTab === 'certifications' && (
                   <CertificationBlockTab 
                     certifications={certifications}
+                    students={students}
+                    courses={allCourses}
                     onRefresh={() => loadAllData(true)}
                   />
                 )}

@@ -158,9 +158,36 @@ async function syncCollection(firestore, collectionName, items) {
   const batch = firestore.batch();
 
   list.forEach((item, idx) => {
-    const docId = String(item?.id || `item-${idx + 1}`);
+    const docId =
+      collectionName === TABLES.colleges
+        ? String(item?.collegeId || item?.id || `col-${idx + 1}`)
+        : String(item?.id || `item-${idx + 1}`);
     nextIds.add(docId);
-    batch.set(colRef.doc(docId), sanitizeFirestoreDoc({ ...item, id: docId }));
+    let payload = { ...item };
+    if (collectionName === TABLES.colleges) {
+      payload.collegeId = docId;
+      delete payload.id;
+      delete payload.password;
+      delete payload.department;
+      delete payload.role;
+      delete payload.status;
+    } else {
+      payload.id = docId;
+      if (collectionName === TABLES.students) {
+        delete payload.resumeData;
+      }
+      if (collectionName === TABLES.courses) {
+        delete payload.discount;
+        delete payload.postedBy;
+        delete payload.isSelfPaced;
+        delete payload.rating;
+      }
+      if (collectionName === TABLES.trainers) {
+        delete payload.password;
+        delete payload.role;
+      }
+    }
+    batch.set(colRef.doc(docId), sanitizeFirestoreDoc(payload));
   });
 
   existingSnap.docs.forEach((docSnap) => {

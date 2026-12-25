@@ -33,8 +33,8 @@ loadEnvFile(path.join(__dirname, '.env'));
 loadEnvFile(path.join(__dirname, '..', '.env'));
 
 function getTransporter() {
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const user = process.env.SMTP_USER || process.env.GMAIL_USER;
+  const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) {
     return null;
   }
@@ -159,4 +159,98 @@ export async function sendStudentOnboardedEmail(superAdminEmail, student) {
   `;
 
   return sendMailToSuperAdmin({ superAdminEmail, subject, text, html });
+}
+
+export async function sendCertificateEmail({
+  studentEmail,
+  studentName,
+  courseTitle,
+  certificateCode,
+  fromDate,
+  toDate,
+  certificateDataUrl,
+}) {
+  if (!studentEmail) {
+    return { sent: false, reason: 'Student email is missing' };
+  }
+
+  const senderEmail = process.env.SMTP_USER || process.env.GMAIL_USER || 'chstechnologiesinfo@gmail.com';
+  const subject = `[Code:HiveS] Official Certificate Issued — ${courseTitle} (${certificateCode})`;
+  const text = [
+    `Congratulations ${studentName}!`,
+    ``,
+    `Your official Code:HiveS Certificate of Completion has been authorized and issued.`,
+    `Course: ${courseTitle}`,
+    `Certificate ID: ${certificateCode}`,
+    fromDate && toDate ? `Duration: From ${fromDate} to ${toDate}` : '',
+    ``,
+    `Issued by CHS Technologies (chstechnologiesinfo@gmail.com).`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 620px; margin: 0 auto; border: 1px solid #fecaca; border-radius: 12px; overflow: hidden;">
+      <div style="background: #e31317; color: #ffffff; padding: 20px 24px;">
+        <h2 style="margin: 0; font-size: 20px;">Code:HiveS — Certificate of Completion</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Authorized &amp; Offered by CHS Technologies</p>
+      </div>
+      <div style="padding: 22px 24px; color: #1f2937; font-size: 14px; line-height: 1.6;">
+        <p>Dear <strong>${studentName}</strong>,</p>
+        <p>Congratulations on successfully completing your live internship &amp; training program!</p>
+        <div style="background: #fff5f5; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 16px; margin: 14px 0;">
+          <p style="margin: 4px 0;"><strong>Course:</strong> ${courseTitle}</p>
+          <p style="margin: 4px 0;"><strong>Certificate ID:</strong> <span style="font-family: monospace;">${certificateCode}</span></p>
+          ${fromDate && toDate ? `<p style="margin: 4px 0;"><strong>Period:</strong> From ${fromDate} to ${toDate}</p>` : ''}
+        </div>
+        <p style="font-size: 12px; color: #6b7280;">For verification or support, contact <a href="mailto:chstechnologiesinfo@gmail.com">chstechnologiesinfo@gmail.com</a>.</p>
+      </div>
+    </div>
+  `;
+
+  const attachments = [];
+  if (typeof certificateDataUrl === 'string' && certificateDataUrl.startsWith('data:image/png;base64,')) {
+    const base64Data = certificateDataUrl.replace(/^data:image\/png;base64,/, '');
+    attachments.push({
+      filename: `CodeHiveS_Certificate_${certificateCode}.png`,
+      content: Buffer.from(base64Data, 'base64'),
+      contentType: 'image/png',
+    });
+  }
+
+  const transporter = getTransporter();
+  if (transporter) {
+    const info = await transporter.sendMail({
+      from: `"Code:HiveS — CHS Technologies" <${senderEmail}>`,
+      replyTo: 'chstechnologiesinfo@gmail.com',
+      to: studentEmail,
+      subject,
+      text,
+      html,
+      attachments,
+    });
+    console.log(`[Mailer] Certificate email sent from ${senderEmail} to ${studentEmail}: ${info.messageId}`);
+    return { sent: true, from: senderEmail, to: studentEmail, messageId: info.messageId };
+  }
+
+  const webhookUrl = process.env.GMAIL_WEBHOOK_URL?.trim();
+  const webhookSecret = process.env.GMAIL_WEBHOOK_SECRET?.trim();
+  if (webhookUrl) {
+    const resp = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: webhookSecret,
+        to: studentEmail,
+        subject,
+        text,
+        html,
+      }),
+    });
+    if (resp.ok) {
+      return { sent: true, from: 'chstechnologiesinfo@gmail.com', to: studentEmail, via: 'webhook' };
+    }
+  }
+
+  return { sent: false, reason: 'Email transport not configured in .env' };
 }

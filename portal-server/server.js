@@ -3,7 +3,7 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail } from './mailer.js';
+import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail, sendCertificateEmail } from './mailer.js';
 import {
   getFirestoreStatus,
   loadOrSeedFirestore,
@@ -148,14 +148,6 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ success: false, message: 'Invalid Super Admin credentials' });
   }
 
-  if (role === 'admin') {
-    const admin = db.admins.find(a => a.email.toLowerCase() === email.toLowerCase() && a.password === password);
-    if (admin) {
-      return res.json({ success: true, user: admin, role: 'admin' });
-    }
-    return res.status(401).json({ success: false, message: 'Invalid College Admin credentials' });
-  }
-
   if (role === 'student') {
     if (isStudentPortalLocked(db)) {
       return res.status(403).json({ success: false, message: 'Student Portal is currently locked by Super Admin.' });
@@ -263,22 +255,18 @@ app.post('/api/admins', (req, res) => {
     return res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits' });
   }
 
+  const collegeId = `col-${Date.now()}`;
   const newAdmin = {
-    id: `adm-${Date.now()}`,
-    collegeId: `col-${Date.now()}`,
+    collegeId,
     collegeName,
     collegeCode: collegeCode || `COL-${Math.floor(100 + Math.random() * 900)}`,
     name,
     email,
-    password: password || 'college@123',
     pincode: pincode || '',
-    role: 'admin',
-    department: department || 'General Administration',
-    phone: phone || '+91 90000 00000',
-    address: address || 'Campus Address',
-    affiliation: affiliation || 'Affiliated Technical Board',
+    phone: phone || '',
+    address: address || '',
+    affiliation: affiliation || '',
     studentsCount: 0,
-    status: 'Active',
     joinedDate: new Date().toISOString().split('T')[0]
   };
 
@@ -292,20 +280,31 @@ app.post('/api/admins', (req, res) => {
 
 app.put('/api/admins/:id', (req, res) => {
   const db = readData();
-  const index = db.admins.findIndex(a => a.id === req.params.id);
-  if (index === -1) return res.status(404).json({ success: false, message: 'Admin not found' });
+  const index = db.admins.findIndex(a => a.collegeId === req.params.id || a.id === req.params.id);
+  if (index === -1) return res.status(404).json({ success: false, message: 'College not found' });
 
+  const prevCollegeId = db.admins[index].collegeId;
   db.admins[index] = { ...db.admins[index], ...req.body };
+  delete db.admins[index].id;
+  delete db.admins[index].password;
+  const updated = db.admins[index];
+  (db.students || []).forEach((s) => {
+    if (s.collegeId === prevCollegeId || s.collegeId === updated.collegeId) {
+      s.collegeId = updated.collegeId;
+      s.collegeName = updated.collegeName;
+      s.collegeCode = updated.collegeCode;
+    }
+  });
   writeData(db);
-  res.json({ success: true, admin: db.admins[index] });
+  res.json({ success: true, admin: updated });
 });
 
 app.delete('/api/admins/:id', (req, res) => {
   const db = readData();
-  const admin = db.admins.find(a => a.id === req.params.id);
-  if (!admin) return res.status(404).json({ success: false, message: 'Admin not found' });
+  const admin = db.admins.find(a => a.collegeId === req.params.id || a.id === req.params.id);
+  if (!admin) return res.status(404).json({ success: false, message: 'College not found' });
 
-  db.admins = db.admins.filter(a => a.id !== req.params.id);
+  db.admins = db.admins.filter(a => a.collegeId !== req.params.id && a.id !== req.params.id);
   writeData(db);
   res.json({ success: true, message: 'Admin deleted successfully' });
 });
@@ -432,7 +431,8 @@ app.put('/api/superadmin/courses/:id', (req, res) => {
   const course = db.courses.find(c => c.id === req.params.id);
   if (!course) return res.status(404).json({ success: false, message: 'Course not found' });
 
-  const { title, code, duration, price, originalPrice, image, category } = req.body;
+  const { id, title, code, duration, price, originalPrice, image, category } = req.body;
+  if (id) course.id = id;
   if (title) course.title = title;
   if (code) course.code = code;
   if (duration) course.duration = duration;
@@ -743,19 +743,7 @@ app.post('/api/admin/students', (req, res) => {
     loginStreak: 1,
     totalLogins: 1,
     loginDates: [new Date().toISOString().split('T')[0]],
-    enrolledCourses,
-    resumeData: {
-      fullName: name,
-      email,
-      phone: phone || '',
-      location: 'India',
-      title: 'Aspiring Software Engineer',
-      summary: `Motivated ${department || 'Engineering'} student passionate about emerging technology and real-world problem solving.`,
-      skills: ['JavaScript', 'HTML/CSS', 'Python', 'Problem Solving'],
-      education: [{ degree: `B.Tech in ${department || 'CSE'}`, institution: collegeName, year: '2024 - 2028', score: 'CGPA: 8.00' }],
-      experience: [],
-      projects: []
-    }
+    enrolledCourses
   };
 
   db.students.push(newStudent);
@@ -827,10 +815,36 @@ app.get('/api/superadmin/students', (req, res) => {
 
 app.post('/api/superadmin/students', (req, res) => {
   const db = readData();
+  const hasInternshipCourse = (db.courses || []).some(
+    (c) =>
+      c.isInternship ||
+      c.code?.toUpperCase().includes('INT') ||
+      c.title?.toLowerCase().includes('internship')
+  );
+  if (!hasInternshipCourse) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please create at least one Internship Course before onboarding students.',
+    });
+  }
+  if (!db.admins || db.admins.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please onboard at least one College before onboarding students.',
+    });
+  }
+
   const {
     name, rollNo, email, password, department,
-    semester, year, phone, collegeId, initialCourseId, cgpa, feePaid
+    semester, year, phone, collegeId, initialCourseId, cgpa, feePaid, paymentStatus
   } = req.body;
+
+  const normalizedPaymentStatus =
+    paymentStatus === 'Paid to CHS' || paymentStatus === 'Collected by College' || paymentStatus === 'Not Paid'
+      ? paymentStatus
+      : feePaid
+      ? 'Paid to CHS'
+      : 'Not Paid';
 
   if (!name || !rollNo || !email || !password) {
     return res.status(400).json({ success: false, message: 'Name, Roll No, Email, and Password are required' });
@@ -878,25 +892,14 @@ app.post('/api/superadmin/students', (req, res) => {
     phone: phone || '+91 90000 00000',
     registrationDate: new Date().toISOString().split('T')[0],
     cgpa: cgpa || '8.50',
-    feePaid: Boolean(feePaid),
+    paymentStatus: normalizedPaymentStatus,
+    feePaid: normalizedPaymentStatus === 'Paid to CHS',
     placementUnlocked: false,
     placementUnlockRequested: false,
     loginStreak: 1,
     totalLogins: 1,
     loginDates: [new Date().toISOString().split('T')[0]],
-    enrolledCourses,
-    resumeData: {
-      fullName: name,
-      email,
-      phone: phone || '',
-      location: 'India',
-      title: 'Aspiring Engineer',
-      summary: `Motivated student at ${collegeName} pursuing ${department || 'Engineering'}.`,
-      skills: ['Problem Solving', 'Data Structures', 'Python', 'Web Development'],
-      education: [{ degree: `B.Tech in ${department || 'CSE'}`, institution: collegeName, year: '2024 - 2028', score: `CGPA: ${cgpa || '8.50'}` }],
-      experience: [],
-      projects: []
-    }
+    enrolledCourses
   };
 
   db.students.push(newStudent);
@@ -921,9 +924,131 @@ app.put('/api/superadmin/students/:id', (req, res) => {
     }
   }
 
+  if (req.body.paymentStatus) {
+    req.body.feePaid = req.body.paymentStatus === 'Paid to CHS';
+  } else if (typeof req.body.feePaid === 'boolean') {
+    req.body.paymentStatus = req.body.feePaid ? 'Paid to CHS' : 'Not Paid';
+  }
+
+  const prevId = db.students[index].id;
   db.students[index] = { ...db.students[index], ...req.body };
+  const updatedStudent = db.students[index];
+  (db.certifications || []).forEach((c) => {
+    if (c.studentId === prevId || c.studentId === updatedStudent.id) {
+      c.studentId = updatedStudent.id;
+      c.studentName = updatedStudent.name;
+      c.studentRollNo = updatedStudent.rollNo;
+      c.studentEmail = updatedStudent.email;
+    }
+  });
   writeData(db);
-  res.json({ success: true, student: db.students[index], message: 'Student information updated successfully' });
+  res.json({ success: true, student: updatedStudent, message: 'Student information updated successfully' });
+});
+
+app.post('/api/superadmin/students/:id/collect-payment', (req, res) => {
+  const db = readData();
+  const student = db.students.find((s) => s.id === req.params.id);
+  if (!student) {
+    return res.status(404).json({ success: false, message: 'Student not found' });
+  }
+  const method = req.body?.method === 'QR Code' ? 'QR Code' : 'Cash';
+  student.paymentStatus = 'Paid to CHS';
+  student.feePaid = true;
+  student.paymentMethod = method;
+  student.paidAt = new Date().toISOString();
+  writeData(db);
+  res.json({
+    success: true,
+    student,
+    message: `Payment collected via ${method} and marked Paid to CHS.`,
+  });
+});
+
+app.post('/api/superadmin/certifications/send-email', async (req, res) => {
+  const db = readData();
+  const {
+    studentId,
+    studentEmail,
+    studentName,
+    courseTitle,
+    certificateCode,
+    fromDate,
+    toDate,
+    certificateDataUrl,
+  } = req.body || {};
+
+  const student =
+    db.students.find((s) => s.id === studentId) ||
+    db.students.find(
+      (s) =>
+        s.rollNo &&
+        certificateCode &&
+        s.rollNo.trim().toLowerCase() === String(certificateCode).trim().toLowerCase()
+    );
+
+  if (!student) {
+    return res.status(404).json({
+      success: false,
+      message: 'Student record not found in Super Admin database.',
+    });
+  }
+
+  const isPaidToChs = student.paymentStatus === 'Paid to CHS' || student.feePaid === true;
+  if (!isPaidToChs) {
+    return res.status(400).json({
+      success: false,
+      notPaid: true,
+      paymentStatus: student.paymentStatus || 'Not Paid',
+      message: 'Not Paid: Certificate cannot be issued until the student completes payment to CHS.',
+    });
+  }
+
+  const targetEmail = student.email || studentEmail;
+  const emailResult = await sendCertificateEmail({
+    studentEmail: targetEmail,
+    studentName: studentName || student.name,
+    courseTitle,
+    certificateCode: certificateCode || student.rollNo || student.id,
+    fromDate,
+    toDate,
+    certificateDataUrl,
+  });
+
+  const existingIndex = (db.certifications || []).findIndex(
+    (c) => c.studentId === student.id && c.courseTitle === courseTitle
+  );
+  const certRecord = {
+    id: existingIndex >= 0 ? db.certifications[existingIndex].id : `cert-${Date.now()}`,
+    studentId: student.id,
+    studentName: studentName || student.name,
+    studentRollNo: student.rollNo,
+    studentEmail: targetEmail,
+    collegeName: student.collegeName,
+    courseTitle,
+    certificateCode: certificateCode || student.rollNo || student.id,
+    fromDate,
+    toDate,
+    status: 'Approved',
+    issuedAt: new Date().toISOString(),
+    issuedBy: 'chstechnologiesinfo@gmail.com',
+  };
+
+  if (existingIndex >= 0) {
+    db.certifications[existingIndex] = { ...db.certifications[existingIndex], ...certRecord };
+  } else {
+    db.certifications = db.certifications || [];
+    db.certifications.push(certRecord);
+  }
+  writeData(db);
+
+  res.json({
+    success: true,
+    certificate: certRecord,
+    emailResult,
+    message: emailResult.sent
+      ? `Certificate sent from chstechnologiesinfo@gmail.com to ${targetEmail}`
+      : `Certificate saved, but email could not be dispatched (${emailResult.reason})`,
+  });
 });
 
 app.delete('/api/superadmin/students/:id', (req, res) => {

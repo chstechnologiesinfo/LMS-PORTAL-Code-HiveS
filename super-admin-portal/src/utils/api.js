@@ -62,6 +62,24 @@ export async function issueCertificate(certId, remarks) {
   return res.json();
 }
 
+export async function collectStudentPayment(studentId, method) {
+  const res = await fetch(`${API_BASE}/superadmin/students/${studentId}/collect-payment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ method })
+  });
+  return res.json();
+}
+
+export async function sendCertificateViaEmail(payload) {
+  const res = await fetch(`${API_BASE}/superadmin/certifications/send-email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  return res.json();
+}
+
 export async function getPaymentStructures() {
   const res = await fetch(`${API_BASE}/superadmin/payments`);
   return res.json();

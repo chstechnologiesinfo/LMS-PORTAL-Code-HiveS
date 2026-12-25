@@ -109,6 +109,7 @@ export default function StudentsTab({
     year: '',
     semester: '',
     cgpa: '',
+    paymentStatus: 'Not Paid',
     feePaid: false,
     initialCourseId: ''
   };
@@ -116,6 +117,7 @@ export default function StudentsTab({
 
   // Form State for Editing
   const [editFormData, setEditFormData] = useState({
+    id: '',
     name: '',
     rollNo: '',
     email: '',
@@ -126,9 +128,18 @@ export default function StudentsTab({
     year: '',
     semester: '',
     cgpa: '8.00',
+    paymentStatus: 'Not Paid',
     feePaid: false,
     placementUnlocked: false
   });
+
+  const internshipCourses = courses.filter(
+    (c) =>
+      c.isInternship ||
+      c.code?.toUpperCase().includes('INT') ||
+      c.title?.toLowerCase().includes('internship')
+  );
+  const canOnboardStudent = internshipCourses.length > 0 && admins.length > 0;
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -238,6 +249,7 @@ export default function StudentsTab({
   const handleOpenEdit = (student) => {
     setActiveStudent(student);
     setEditFormData({
+      id: student.id || '',
       name: student.name || '',
       rollNo: student.rollNo || '',
       email: student.email || '',
@@ -248,6 +260,8 @@ export default function StudentsTab({
       year: student.year || '3rd Year',
       semester: student.semester || '6th Semester',
       cgpa: student.cgpa || '8.50',
+      paymentStatus:
+        student.paymentStatus || (student.feePaid ? 'Paid to CHS' : 'Not Paid'),
       feePaid: Boolean(student.feePaid),
       placementUnlocked: Boolean(student.placementUnlocked)
     });
@@ -409,13 +423,29 @@ export default function StudentsTab({
           </div>
           <button
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition-all cursor-pointer shrink-0"
+            disabled={!canOnboardStudent}
+            title={
+              !canOnboardStudent
+                ? 'Create at least 1 Internship Course and 1 College first'
+                : 'Onboard New Student'
+            }
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md shadow-purple-600/20 transition-all cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4" />
             <span>Onboard New Student</span>
           </button>
         </div>
       </div>
+
+      {!canOnboardStudent && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <strong>Onboarding Order Required:</strong> First create at least{' '}
+            <strong>1 Internship Course</strong> ({internshipCourses.length}/1) and onboard at least{' '}
+            <strong>1 College</strong> ({admins.length}/1) before onboarding students.
+          </div>
+        </div>
+      )}
 
       {/* High-Level Directorate Overview Chips */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1145,35 +1175,35 @@ export default function StudentsTab({
                 </select>
               </div>
 
-              {/* Fee Payment Status Buttons: PAID (green) & Not Paid (red) */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Fee Payment Status Buttons */}
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
                 <div>
                   <span className="text-xs font-bold text-slate-900 dark:text-white block">Fee Payment Status</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Select whether this student has paid the enrollment fee</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Select how this student&apos;s enrollment fee was handled</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, feePaid: true })}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
-                      formData.feePaid
-                        ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-500/40'
-                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
-                    }`}
-                  >
-                    PAID
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, feePaid: false })}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
-                      !formData.feePaid
-                        ? 'bg-rose-600 text-white shadow-sm ring-2 ring-rose-500/40'
-                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20'
-                    }`}
-                  >
-                    Not Paid
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { value: 'Paid to CHS', activeClass: 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-500/40', idleClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' },
+                    { value: 'Not Paid', activeClass: 'bg-rose-600 text-white shadow-sm ring-2 ring-rose-500/40', idleClass: 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100' },
+                    { value: 'Collected by College', activeClass: 'bg-amber-600 text-white shadow-sm ring-2 ring-amber-500/40', idleClass: 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          paymentStatus: opt.value,
+                          feePaid: opt.value === 'Paid to CHS',
+                        })
+                      }
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                        formData.paymentStatus === opt.value ? opt.activeClass : opt.idleClass
+                      }`}
+                    >
+                      {opt.value}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -1218,6 +1248,17 @@ export default function StudentsTab({
             </div>
 
             <form onSubmit={handleEditSubmit} className="space-y-4">
+              <div>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Student Record ID</label>
+                <input
+                  type="text"
+                  required
+                  value={editFormData.id || ''}
+                  onChange={(e) => setEditFormData({ ...editFormData, id: e.target.value })}
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Student Full Name *</label>
@@ -1370,23 +1411,36 @@ export default function StudentsTab({
                 </div>
               </div>
 
-              {/* Fee Payment Status Toggle */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              {/* Fee Payment Status */}
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col gap-2.5">
                 <div>
                   <span className="text-xs font-bold text-slate-900 dark:text-white block">Fee Payment Status</span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Mark whether this student has paid the enrollment fee</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Select how this student&apos;s enrollment fee was handled</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setEditFormData({ ...editFormData, feePaid: !editFormData.feePaid })}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
-                    editFormData.feePaid
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                  }`}
-                >
-                  {editFormData.feePaid ? 'Paid' : 'Not Paid'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { value: 'Paid to CHS', activeClass: 'bg-emerald-600 text-white shadow-xs', idleClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+                    { value: 'Not Paid', activeClass: 'bg-rose-600 text-white shadow-xs', idleClass: 'bg-rose-50 text-rose-700 border border-rose-200' },
+                    { value: 'Collected by College', activeClass: 'bg-amber-600 text-white shadow-xs', idleClass: 'bg-amber-50 text-amber-800 border border-amber-200' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setEditFormData({
+                          ...editFormData,
+                          paymentStatus: opt.value,
+                          feePaid: opt.value === 'Paid to CHS',
+                        })
+                      }
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                        editFormData.paymentStatus === opt.value ? opt.activeClass : opt.idleClass
+                      }`}
+                    >
+                      {opt.value}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Placement Status Toggle */}

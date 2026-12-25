@@ -31,6 +31,7 @@ export default function Sidebar({
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: null },
     { id: 'colleges', label: 'Assigned Colleges', icon: Building2, badge: adminsCount ? `${adminsCount} Colleges` : null },
     { id: 'students', label: 'Students Directory', icon: Users, badge: studentsCount ? `${studentsCount} Students` : 'CRUD' },
+    { id: 'student-payments', label: 'Student Fee Ledger', icon: Wallet, badge: 'Fee Status' },
     { id: 'internship-courses', label: 'Internship Courses', icon: Briefcase, badge: internshipCoursesCount ? `${internshipCoursesCount} Tracks` : 'Tracks' },
     { id: 'certification-courses', label: 'Certification Courses', icon: BookOpenCheck, badge: certCoursesCount ? `${certCoursesCount} Courses` : 'Courses' },
     { id: 'certifications', label: 'Certification Block', icon: Award, badge: pendingCertificationsCount > 0 ? `${pendingCertificationsCount} Pending` : null, alert: pendingCertificationsCount > 0 },

@@ -15,9 +15,11 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { issueCertificate } from '../utils/api';
+import CertificateStudioModal from './CertificateStudioModal';
 
-export default function CertificationBlockTab({ certifications, onRefresh }) {
+export default function CertificationBlockTab({ certifications, students = [], courses = [], onRefresh }) {
   const [activeModalCert, setActiveModalCert] = useState(null);
+  const [studioCert, setStudioCert] = useState(null);
   const [remarks, setRemarks] = useState('Authorized and verified by Super Admin Directorate. Digital credential published & sent to email.');
   const [submitting, setSubmitting] = useState(false);
   const [emailPreviewCert, setEmailPreviewCert] = useState(null);
@@ -77,8 +79,16 @@ export default function CertificationBlockTab({ certifications, onRefresh }) {
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Certification Block & Email Dispatch</h1>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-2">
+        {/* Filter Pills & Studio */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setStudioCert({})}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-sm cursor-pointer"
+          >
+            <Award className="w-3.5 h-3.5" />
+            Generate Custom Certificate
+          </button>
           {['Escalated to Super Admin', 'Approved', 'All'].map(f => (
             <button
               key={f}
@@ -195,13 +205,23 @@ export default function CertificationBlockTab({ certifications, onRefresh }) {
                   )}
 
                   {isApproved && (
-                    <button
-                      onClick={() => setEmailPreviewCert(cert)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      <Mail className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                      View Sent Email
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setStudioCert(cert)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Award className="w-3.5 h-3.5" />
+                        Certificate Studio
+                      </button>
+                      <button
+                        onClick={() => setEmailPreviewCert(cert)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Mail className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                        View Sent Email
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -336,6 +356,15 @@ export default function CertificationBlockTab({ certifications, onRefresh }) {
             </div>
           </div>
         </div>
+      )}
+      {studioCert !== null && (
+        <CertificateStudioModal
+          initialData={studioCert}
+          students={students}
+          courses={courses}
+          onRefresh={onRefresh}
+          onClose={() => setStudioCert(null)}
+        />
       )}
     </div>
   );

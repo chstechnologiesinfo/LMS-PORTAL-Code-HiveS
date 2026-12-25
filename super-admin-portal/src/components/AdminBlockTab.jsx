@@ -129,6 +129,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
     setActiveAdmin(admin);
     setFormError('');
     setFormData({
+      collegeId: admin.collegeId || '',
       collegeName: stripDigits(admin.collegeName || ''),
       collegeCode: admin.collegeCode || '',
       name: stripDigits(admin.name || ''),
@@ -153,7 +154,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
 
     setIsSubmitting(true);
     try {
-      const res = await updateAdmin(activeAdmin.id, formData);
+      const res = await updateAdmin(activeAdmin.collegeId || activeAdmin.id, formData);
       if (res?.success) {
         setIsEditModalOpen(false);
         setToastMessage(`Admin details for ${formData.collegeName} updated!`);
@@ -174,7 +175,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
     }
 
     try {
-      const res = await deleteAdmin(admin.id);
+      const res = await deleteAdmin(admin.collegeId || admin.id);
       if (res?.success) {
         setToastMessage(`College Admin "${admin.name}" deleted.`);
         if (onRefresh) onRefresh();
@@ -586,6 +587,16 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">College ID</label>
+                <input
+                  type="text"
+                  value={formData.collegeId || ''}
+                  onChange={(e) => setFormData({ ...formData, collegeId: e.target.value })}
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
               </div>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
