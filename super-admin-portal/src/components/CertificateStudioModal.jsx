@@ -217,7 +217,7 @@ export default function CertificateStudioModal({
     const img = imgRef.current;
     const baseW = img.naturalWidth || 1024;
     const baseH = img.naturalHeight || 724;
-    const targetW = Math.max(2480, baseW * 2.5);
+    const targetW = Math.max(3508, baseW * 3.4);
     const scale = targetW / baseW;
     const W = Math.round(baseW * scale);
     const H = Math.round(baseH * scale);
@@ -260,6 +260,24 @@ export default function CertificateStudioModal({
     const nameFontSize = Math.round(W * 0.036);
     ctx.font = `400 ${nameFontSize}px "Patrick Hand", "Segoe UI", cursive`;
     ctx.fillText(studentName.trim() || 'Student Name', W * 0.345, H * 0.486);
+
+    // 2b. Re-render static completion & signature caption text at full 300-DPI crispness
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(W * 0.12, H * 0.52, W * 0.48, H * 0.068);
+    ctx.fillStyle = '#1f2937';
+    ctx.textAlign = 'center';
+    const bodyFontSize = Math.round(W * 0.0155);
+    ctx.font = `400 ${bodyFontSize}px "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    ctx.fillText(
+      'Has successfully completed the live internship with Code: HiveS',
+      W * 0.345,
+      H * 0.54
+    );
+    ctx.fillText(
+      'authorised and offered by CHS Technologies',
+      W * 0.345,
+      H * 0.566
+    );
 
     // 3. Mask & draw From - To Date range (matches classic serif font)
     ctx.fillStyle = '#ffffff';
