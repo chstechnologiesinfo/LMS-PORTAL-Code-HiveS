@@ -87,20 +87,31 @@ async function deliverEmail({ to, subject, text, html, attachments = [] }) {
   const webhookSecret = process.env.GMAIL_WEBHOOK_SECRET?.trim();
   if (webhookUrl) {
     try {
+      const firstAttachment = attachments[0];
+      const webhookBody = {
+        secret: webhookSecret,
+        studentEmail: to,
+        studentSubject: subject,
+        studentText: text,
+        studentHtml: html,
+        to,
+        subject,
+        text,
+        html,
+        ...(firstAttachment
+          ? {
+              attachmentBase64: Buffer.isBuffer(firstAttachment.content)
+                ? firstAttachment.content.toString('base64')
+                : String(firstAttachment.content || ''),
+              attachmentName: firstAttachment.filename,
+              attachmentMimeType: firstAttachment.contentType,
+            }
+          : {}),
+      };
       const resp = await fetch(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          secret: webhookSecret,
-          studentEmail: to,
-          studentSubject: subject,
-          studentText: text,
-          studentHtml: html,
-          to,
-          subject,
-          text,
-          html,
-        }),
+        body: JSON.stringify(webhookBody),
       });
       const rawText = await resp.text().catch(() => '');
       let parsed = null;
@@ -243,6 +254,69 @@ export async function sendStudentOnboardedEmail(superAdminEmail, student) {
   return results[0] || { sent: false, reason: 'No recipient email' };
 }
 
+function getJpegDimensions(buf) {
+  let i = 2;
+  while (i + 8 < buf.length) {
+    if (buf[i] !== 0xff) break;
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
+  }
+  return { width: 1024, height: 724 };
+}
+
+function jpegToPdfBuffer(jpegBuf) {
+  const { width, height } = getJpegDimensions(jpegBuf);
+  const ptW = 842;
+  const ptH = Math.round((ptW * height) / width);
+  const chunks = [];
+  const offsets = [0];
+  let pos = 0;
+  const pushStr = (s) => {
+    const b = Buffer.from(s, 'latin1');
+    chunks.push(b);
+    pos += b.length;
+  };
+  const pushBuf = (b) => {
+    chunks.push(b);
+    pos += b.length;
+  };
+  const startObj = (n) => {
+    offsets[n] = pos;
+    pushStr(`${n} 0 obj\n`);
+  };
+
+  pushStr('%PDF-1.4\n');
+  startObj(1);
+  pushStr('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  startObj(2);
+  pushStr('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  startObj(3);
+  pushStr(
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`
+  );
+  startObj(4);
+  pushStr(
+    `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBuf.length} >>\nstream\n`
+  );
+  pushBuf(jpegBuf);
+  pushStr('\nendstream\nendobj\n');
+  const contentStream = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im0 Do\nQ\n`;
+  startObj(5);
+  pushStr(`<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+  const xrefPos = pos;
+  pushStr(`xref\n0 6\n0000000000 65535 f \n`);
+  for (let n = 1; n <= 5; n += 1) {
+    pushStr(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+  return Buffer.concat(chunks);
+}
+
 export async function sendCertificateEmail({
   studentEmail,
   studentName,
@@ -291,7 +365,16 @@ export async function sendCertificateEmail({
   `;
 
   const attachments = [];
-  if (typeof certificateDataUrl === 'string' && certificateDataUrl.startsWith('data:image/png;base64,')) {
+  if (typeof certificateDataUrl === 'string' && certificateDataUrl.startsWith('data:image/jpeg;base64,')) {
+    const base64Data = certificateDataUrl.replace(/^data:image\/jpeg;base64,/, '');
+    const jpegBuf = Buffer.from(base64Data, 'base64');
+    const pdfBuf = jpegToPdfBuffer(jpegBuf);
+    attachments.push({
+      filename: `CodeHiveS_Certificate_${certificateCode}.pdf`,
+      content: pdfBuf,
+      contentType: 'application/pdf',
+    });
+  } else if (typeof certificateDataUrl === 'string' && certificateDataUrl.startsWith('data:image/png;base64,')) {
     const base64Data = certificateDataUrl.replace(/^data:image\/png;base64,/, '');
     attachments.push({
       filename: `CodeHiveS_Certificate_${certificateCode}.png`,

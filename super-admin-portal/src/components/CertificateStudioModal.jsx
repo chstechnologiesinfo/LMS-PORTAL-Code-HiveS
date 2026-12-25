@@ -325,7 +325,7 @@ export default function CertificateStudioModal({
     setSendingEmail(true);
     setStatusMessage(null);
     try {
-      const certificateDataUrl = canvasRef.current.toDataURL('image/png', 1.0);
+      const certificateDataUrl = canvasRef.current.toDataURL('image/jpeg', 0.95);
       const res = await sendCertificateViaEmail({
         studentId: verification.selectedStd.id,
         studentEmail: verification.selectedStd.email,
