@@ -65,6 +65,8 @@ async function deliverEmail({ to, subject, text, html, attachments = [] }) {
     process.env.SMTP_USER || process.env.GMAIL_USER || 'chstechnologiesinfo@gmail.com';
   const transporter = getTransporter();
 
+  let lastReason = 'Email transport not configured';
+
   if (transporter) {
     try {
       const info = await transporter.sendMail({
@@ -79,6 +81,7 @@ async function deliverEmail({ to, subject, text, html, attachments = [] }) {
       console.log(`[Mailer] Email sent from ${senderEmail} to ${to}: ${info.messageId}`);
       return { sent: true, from: senderEmail, to, messageId: info.messageId };
     } catch (err) {
+      lastReason = `SMTP failed: ${err.message}`;
       console.warn(`[Mailer] SMTP failed for ${to}, trying webhook fallback:`, err.message);
     }
   }
@@ -124,14 +127,18 @@ async function deliverEmail({ to, subject, text, html, attachments = [] }) {
         console.log(`[Mailer] Email sent via webhook to ${to}`);
         return { sent: true, from: 'chstechnologiesinfo@gmail.com', to, via: 'webhook' };
       }
+      lastReason = `Webhook error (${resp.status}): ${parsed?.error || rawText.slice(0, 200)}`;
       console.warn(`[Mailer] Webhook returned error for ${to}: ${resp.status} ${rawText}`);
     } catch (err) {
+      lastReason = `Webhook request failed: ${err.message}`;
       console.error(`[Mailer] Webhook failed for ${to}:`, err.message);
     }
+  } else if (!transporter) {
+    lastReason = 'Neither GMAIL_APP_PASSWORD nor GMAIL_WEBHOOK_URL is set in Render Environment';
   }
 
-  console.warn(`[Mailer] Skipped email "${subject}" to ${to} (Email transport not configured).`);
-  return { sent: false, reason: 'Email transport not configured' };
+  console.warn(`[Mailer] Skipped email "${subject}" to ${to} (${lastReason}).`);
+  return { sent: false, reason: lastReason };
 }
 
 async function sendMailToSuperAdmin({ superAdminEmail, subject, text, html }) {
