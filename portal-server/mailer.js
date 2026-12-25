@@ -33,8 +33,10 @@ loadEnvFile(path.join(__dirname, '.env'));
 loadEnvFile(path.join(__dirname, '..', '.env'));
 
 function getTransporter() {
-  const user = process.env.SMTP_USER || process.env.GMAIL_USER;
-  const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
+  const user = (process.env.SMTP_USER || process.env.GMAIL_USER)?.trim();
+  const pass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD)
+    ?.replace(/\s+/g, '')
+    .trim();
   if (!user || !pass) {
     return null;
   }
@@ -88,12 +90,30 @@ async function deliverEmail({ to, subject, text, html, attachments = [] }) {
       const resp = await fetch(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ secret: webhookSecret, to, subject, text, html }),
+        body: JSON.stringify({
+          secret: webhookSecret,
+          studentEmail: to,
+          studentSubject: subject,
+          studentText: text,
+          studentHtml: html,
+          to,
+          subject,
+          text,
+          html,
+        }),
       });
-      if (resp.ok) {
+      const rawText = await resp.text().catch(() => '');
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = null;
+      }
+      if (resp.ok && (!parsed || parsed.ok !== false)) {
         console.log(`[Mailer] Email sent via webhook to ${to}`);
         return { sent: true, from: 'chstechnologiesinfo@gmail.com', to, via: 'webhook' };
       }
+      console.warn(`[Mailer] Webhook returned error for ${to}: ${resp.status} ${rawText}`);
     } catch (err) {
       console.error(`[Mailer] Webhook failed for ${to}:`, err.message);
     }
