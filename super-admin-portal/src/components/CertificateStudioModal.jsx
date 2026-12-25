@@ -215,14 +215,20 @@ export default function CertificateStudioModal({
     if (!imageReady || !fontsReady || !imgRef.current || !canvasRef.current) return;
     const canvas = canvasRef.current;
     const img = imgRef.current;
-    const W = img.naturalWidth || 1024;
-    const H = img.naturalHeight || 724;
+    const baseW = img.naturalWidth || 1024;
+    const baseH = img.naturalHeight || 724;
+    const targetW = Math.max(2480, baseW * 2.5);
+    const scale = targetW / baseW;
+    const W = Math.round(baseW * scale);
+    const H = Math.round(baseH * scale);
     canvas.width = W;
     canvas.height = H;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(img, 0, 0, W, H);
 
@@ -341,7 +347,7 @@ export default function CertificateStudioModal({
     setSendingEmail(true);
     setStatusMessage(null);
     try {
-      const certificateDataUrl = canvasRef.current.toDataURL('image/jpeg', 0.95);
+      const certificateDataUrl = canvasRef.current.toDataURL('image/jpeg', 0.98);
       const res = await sendCertificateViaEmail({
         studentId: verification.selectedStd.id,
         studentEmail: effectiveReceiverEmail,
