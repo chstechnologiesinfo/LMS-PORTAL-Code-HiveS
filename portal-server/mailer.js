@@ -48,6 +48,9 @@ function getTransporter() {
     port,
     secure,
     auth: { user, pass },
+    connectionTimeout: 6000,
+    greetingTimeout: 6000,
+    socketTimeout: 10000,
   });
 }
 
@@ -277,39 +280,5 @@ export async function sendCertificateEmail({
     });
   }
 
-  const transporter = getTransporter();
-  if (transporter) {
-    const info = await transporter.sendMail({
-      from: `"Code:HiveS — CHS Technologies" <${senderEmail}>`,
-      replyTo: 'chstechnologiesinfo@gmail.com',
-      to: studentEmail,
-      subject,
-      text,
-      html,
-      attachments,
-    });
-    console.log(`[Mailer] Certificate email sent from ${senderEmail} to ${studentEmail}: ${info.messageId}`);
-    return { sent: true, from: senderEmail, to: studentEmail, messageId: info.messageId };
-  }
-
-  const webhookUrl = process.env.GMAIL_WEBHOOK_URL?.trim();
-  const webhookSecret = process.env.GMAIL_WEBHOOK_SECRET?.trim();
-  if (webhookUrl) {
-    const resp = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        secret: webhookSecret,
-        to: studentEmail,
-        subject,
-        text,
-        html,
-      }),
-    });
-    if (resp.ok) {
-      return { sent: true, from: 'chstechnologiesinfo@gmail.com', to: studentEmail, via: 'webhook' };
-    }
-  }
-
-  return { sent: false, reason: 'Email transport not configured in .env' };
+  return deliverEmail({ to: studentEmail, subject, text, html, attachments });
 }
