@@ -51,29 +51,61 @@ function getTransporter() {
   });
 }
 
+async function deliverEmail({ to, subject, text, html, attachments = [] }) {
+  if (!to) {
+    return { sent: false, reason: 'Recipient email is missing' };
+  }
+
+  const senderEmail =
+    process.env.SMTP_USER || process.env.GMAIL_USER || 'chstechnologiesinfo@gmail.com';
+  const transporter = getTransporter();
+
+  if (transporter) {
+    try {
+      const info = await transporter.sendMail({
+        from: `"Code:HiveS — CHS Technologies" <${senderEmail}>`,
+        replyTo: 'chstechnologiesinfo@gmail.com',
+        to,
+        subject,
+        text,
+        html,
+        attachments,
+      });
+      console.log(`[Mailer] Email sent from ${senderEmail} to ${to}: ${info.messageId}`);
+      return { sent: true, from: senderEmail, to, messageId: info.messageId };
+    } catch (err) {
+      console.warn(`[Mailer] SMTP failed for ${to}, trying webhook fallback:`, err.message);
+    }
+  }
+
+  const webhookUrl = process.env.GMAIL_WEBHOOK_URL?.trim();
+  const webhookSecret = process.env.GMAIL_WEBHOOK_SECRET?.trim();
+  if (webhookUrl) {
+    try {
+      const resp = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret: webhookSecret, to, subject, text, html }),
+      });
+      if (resp.ok) {
+        console.log(`[Mailer] Email sent via webhook to ${to}`);
+        return { sent: true, from: 'chstechnologiesinfo@gmail.com', to, via: 'webhook' };
+      }
+    } catch (err) {
+      console.error(`[Mailer] Webhook failed for ${to}:`, err.message);
+    }
+  }
+
+  console.warn(`[Mailer] Skipped email "${subject}" to ${to} (Email transport not configured).`);
+  return { sent: false, reason: 'Email transport not configured' };
+}
+
 async function sendMailToSuperAdmin({ superAdminEmail, subject, text, html }) {
   const recipient = process.env.SUPERADMIN_EMAIL || superAdminEmail;
   if (!recipient) {
-    console.warn('[Mailer] No Super Admin recipient email found.');
-    return { sent: false, reason: 'No recipient email' };
+    return { sent: false, reason: 'No Super Admin recipient email' };
   }
-
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.warn(`[Mailer] Skipped email "${subject}" to ${recipient} (SMTP_USER / SMTP_PASS not configured in server/.env).`);
-    return { sent: false, reason: 'SMTP credentials not configured' };
-  }
-
-  const info = await transporter.sendMail({
-    from: `"Code : HiveS Portal" <${process.env.SMTP_USER}>`,
-    to: recipient,
-    subject,
-    text,
-    html,
-  });
-
-  console.log(`[Mailer] Email sent to ${recipient}: ${info.messageId}`);
-  return { sent: true, messageId: info.messageId };
+  return deliverEmail({ to: recipient, subject, text, html });
 }
 
 export async function sendCollegeOnboardedEmail(superAdminEmail, admin) {
@@ -114,12 +146,21 @@ export async function sendCollegeOnboardedEmail(superAdminEmail, admin) {
     </div>
   `;
 
-  return sendMailToSuperAdmin({ superAdminEmail, subject, text, html });
+  const adminRecipient = process.env.SUPERADMIN_EMAIL || superAdminEmail;
+  const tasks = [];
+  if (admin.email) {
+    tasks.push(deliverEmail({ to: admin.email, subject, text, html }));
+  }
+  if (adminRecipient && adminRecipient.toLowerCase() !== String(admin.email || '').toLowerCase()) {
+    tasks.push(deliverEmail({ to: adminRecipient, subject, text, html }));
+  }
+  const results = await Promise.all(tasks);
+  return results[0] || { sent: false, reason: 'No recipient email' };
 }
 
 export async function sendStudentOnboardedEmail(superAdminEmail, student) {
-  const subject = `[Code : HiveS] New Student Onboarded — ${student.name} (${student.rollNo})`;
-  const paymentLabel = student.feePaid ? 'PAID' : 'Not Paid';
+  const subject = `[Code:HiveS] Welcome! Your Student Portal Account — ${student.name} (${student.rollNo})`;
+  const paymentLabel = student.paymentStatus || (student.feePaid ? 'Paid to CHS' : 'Not Paid');
   const text = [
     'A new student has been onboarded on Code : HiveS.',
     '',
@@ -158,7 +199,16 @@ export async function sendStudentOnboardedEmail(superAdminEmail, student) {
     </div>
   `;
 
-  return sendMailToSuperAdmin({ superAdminEmail, subject, text, html });
+  const adminRecipient = process.env.SUPERADMIN_EMAIL || superAdminEmail;
+  const tasks = [];
+  if (student.email) {
+    tasks.push(deliverEmail({ to: student.email, subject, text, html }));
+  }
+  if (adminRecipient && adminRecipient.toLowerCase() !== String(student.email || '').toLowerCase()) {
+    tasks.push(deliverEmail({ to: adminRecipient, subject, text, html }));
+  }
+  const results = await Promise.all(tasks);
+  return results[0] || { sent: false, reason: 'No recipient email' };
 }
 
 export async function sendCertificateEmail({
