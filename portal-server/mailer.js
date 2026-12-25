@@ -108,6 +108,15 @@ async function sendMailToSuperAdmin({ superAdminEmail, subject, text, html }) {
   return deliverEmail({ to: recipient, subject, text, html });
 }
 
+function formatIndianPhone(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return 'N/A';
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 10) return `+91 ${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+91 ${digits.slice(2)}`;
+  return raw;
+}
+
 export async function sendCollegeOnboardedEmail(superAdminEmail, admin) {
   const subject = `[Code : HiveS] New College Onboarded — ${admin.collegeName} (${admin.collegeCode})`;
   const text = [
@@ -119,14 +128,14 @@ export async function sendCollegeOnboardedEmail(superAdminEmail, admin) {
     `College Email: ${admin.email}`,
     `Pincode: ${admin.pincode || 'N/A'}`,
     `Affiliation: ${admin.affiliation || 'N/A'}`,
-    `Phone Number: ${admin.phone || 'N/A'}`,
+    `Phone Number: ${formatIndianPhone(admin.phone)}`,
     `Campus Address: ${admin.address || 'N/A'}`,
     `Joined Date: ${admin.joinedDate}`,
   ].join('\n');
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-      <div style="background: #6d28d9; color: #ffffff; padding: 18px 24px;">
+      <div style="background: #e31317; color: #ffffff; padding: 18px 24px;">
         <h2 style="margin: 0; font-size: 18px;">New College Onboarded</h2>
         <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Code : HiveS Admin Notification</p>
       </div>
@@ -138,7 +147,7 @@ export async function sendCollegeOnboardedEmail(superAdminEmail, admin) {
           <tr><td style="padding: 6px 0; color: #64748b;"><strong>College Email:</strong></td><td style="padding: 6px 0;">${admin.email}</td></tr>
           <tr><td style="padding: 6px 0; color: #64748b;"><strong>Pincode:</strong></td><td style="padding: 6px 0;">${admin.pincode || 'N/A'}</td></tr>
           <tr><td style="padding: 6px 0; color: #64748b;"><strong>Affiliation:</strong></td><td style="padding: 6px 0;">${admin.affiliation || 'N/A'}</td></tr>
-          <tr><td style="padding: 6px 0; color: #64748b;"><strong>Phone Number:</strong></td><td style="padding: 6px 0;">${admin.phone || 'N/A'}</td></tr>
+          <tr><td style="padding: 6px 0; color: #64748b;"><strong>Phone Number:</strong></td><td style="padding: 6px 0;">${formatIndianPhone(admin.phone)}</td></tr>
           <tr><td style="padding: 6px 0; color: #64748b;"><strong>Campus Address:</strong></td><td style="padding: 6px 0;">${admin.address || 'N/A'}</td></tr>
           <tr><td style="padding: 6px 0; color: #64748b;"><strong>Joined Date:</strong></td><td style="padding: 6px 0;">${admin.joinedDate}</td></tr>
         </table>
@@ -178,7 +187,7 @@ export async function sendStudentOnboardedEmail(superAdminEmail, student) {
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-      <div style="background: #6d28d9; color: #ffffff; padding: 18px 24px;">
+      <div style="background: #e31317; color: #ffffff; padding: 18px 24px;">
         <h2 style="margin: 0; font-size: 18px;">New Student Onboarded</h2>
         <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Code : HiveS Admin Notification</p>
       </div>

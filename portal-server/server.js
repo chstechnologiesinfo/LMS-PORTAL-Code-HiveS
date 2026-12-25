@@ -248,10 +248,17 @@ app.post('/api/admins', (req, res) => {
   if (/[0-9]/.test(collegeName) || /[0-9]/.test(name) || (department && /[0-9]/.test(department))) {
     return res.status(400).json({ success: false, message: 'College name, admin name, and department must not contain numbers' });
   }
+  const normalizePhone10 = (val) => {
+    let digits = String(val || '').replace(/\D/g, '');
+    if (digits.length > 10 && digits.startsWith('91')) digits = digits.slice(2);
+    return digits.slice(0, 10);
+  };
+  const cleanPhone = phone ? normalizePhone10(phone) : '';
+
   if (pincode && !/^\d{6}$/.test(String(pincode))) {
     return res.status(400).json({ success: false, message: 'Pincode must be exactly 6 digits' });
   }
-  if (phone && !/^\d{10}$/.test(String(phone))) {
+  if (cleanPhone && !/^\d{10}$/.test(cleanPhone)) {
     return res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits' });
   }
 
@@ -263,7 +270,7 @@ app.post('/api/admins', (req, res) => {
     name,
     email,
     pincode: pincode || '',
-    phone: phone || '',
+    phone: cleanPhone,
     address: address || '',
     affiliation: affiliation || '',
     studentsCount: 0,

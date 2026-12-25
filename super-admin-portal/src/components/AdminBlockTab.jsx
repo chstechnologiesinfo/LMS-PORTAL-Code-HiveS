@@ -42,6 +42,13 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
 
   const stripDigits = (val) => val.replace(/[0-9]/g, '');
   const onlyDigits = (val, maxLen) => val.replace(/\D/g, '').slice(0, maxLen);
+  const normalizePhone10 = (val) => {
+    let digits = String(val || '').replace(/\D/g, '');
+    if (digits.length > 10 && digits.startsWith('91')) {
+      digits = digits.slice(2);
+    }
+    return digits.slice(0, 10);
+  };
 
   const validateCollegeForm = (data, requirePincode = true) => {
     if (!data.collegeName?.trim() || /[0-9]/.test(data.collegeName)) {
@@ -135,7 +142,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
       name: stripDigits(admin.name || ''),
       email: admin.email || '',
       pincode: onlyDigits(admin.pincode || '', 6),
-      phone: onlyDigits(admin.phone || '', 10),
+      phone: normalizePhone10(admin.phone || ''),
       address: admin.address || '',
       affiliation: admin.affiliation || ''
     });
@@ -455,7 +462,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     inputMode="numeric"
                     maxLength={10}
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: onlyDigits(e.target.value, 10) })}
+                    onChange={(e) => setFormData({ ...formData, phone: normalizePhone10(e.target.value) })}
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
@@ -583,7 +590,7 @@ export default function AdminBlockTab({ admins, students = [], onRefresh }) {
                     inputMode="numeric"
                     maxLength={10}
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: onlyDigits(e.target.value, 10) })}
+                    onChange={(e) => setFormData({ ...formData, phone: normalizePhone10(e.target.value) })}
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>

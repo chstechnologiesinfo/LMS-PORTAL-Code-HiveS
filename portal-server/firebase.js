@@ -150,6 +150,14 @@ function sanitizeFirestoreDoc(obj) {
   return clean;
 }
 
+function stripPhoneCountryCode(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length > 10 && digits.startsWith('91')) {
+    digits = digits.slice(2);
+  }
+  return digits.slice(0, 10);
+}
+
 async function syncCollection(firestore, collectionName, items) {
   const list = Array.isArray(items) ? items : [];
   const colRef = firestore.collection(collectionName);
@@ -166,6 +174,7 @@ async function syncCollection(firestore, collectionName, items) {
     let payload = { ...item };
     if (collectionName === TABLES.colleges) {
       payload.collegeId = docId;
+      if (payload.phone) payload.phone = stripPhoneCountryCode(payload.phone);
       delete payload.id;
       delete payload.password;
       delete payload.department;
@@ -174,6 +183,7 @@ async function syncCollection(firestore, collectionName, items) {
     } else {
       payload.id = docId;
       if (collectionName === TABLES.students) {
+        if (payload.phone) payload.phone = stripPhoneCountryCode(payload.phone);
         delete payload.resumeData;
       }
       if (collectionName === TABLES.courses) {
