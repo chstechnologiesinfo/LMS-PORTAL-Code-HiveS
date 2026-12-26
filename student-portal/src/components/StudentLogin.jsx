@@ -45,7 +45,7 @@ export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
             </div>
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-slate-900">Student sign in</h1>
+            <h1 className="text-xl font-normal text-slate-900">Student sign in</h1>
             <p className="text-sm text-slate-500">Access your Code : HiveS learning portal</p>
           </div>
         </div>
