@@ -89,26 +89,6 @@ export default function DashboardTab({ student, coursesProgress, calendarInfo, o
     reader.readAsDataURL(file);
   };
 
-  // Generate 35 days for attendance calendar visualization (e.g. Sept - Oct 2026)
-  const daysInGrid = [];
-  const today = new Date();
-  
-  for (let i = 27; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
-    const isToday = i === 0;
-    const isLogged = loginDates.includes(dateStr) || isToday;
-    daysInGrid.push({
-      dateStr,
-      dayNum: d.getDate(),
-      month: d.toLocaleString('default', { month: 'short' }),
-      weekday: d.toLocaleString('default', { weekday: 'narrow' }),
-      isLogged,
-      isToday
-    });
-  }
-
   return (
     <div className="space-y-6">
       {/* Welcome & Motivational Banner */}
@@ -434,65 +414,6 @@ export default function DashboardTab({ student, coursesProgress, calendarInfo, o
             })}
           </div>
         )}
-      </div>
-
-      {/* Section 3: Calendar Info for How Many Days Logged In */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="w-5 h-5 text-blue-600" />
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Attendance & Login Calendar History</h2>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
-              <span className="w-3 h-3 rounded bg-emerald-500"></span>
-              <span>Active Day</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
-              <span className="w-3 h-3 rounded bg-slate-200"></span>
-              <span>Inactive</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Calendar Heatmap Grid */}
-        <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-          <div className="grid grid-cols-7 sm:grid-cols-14 gap-2 text-center">
-            {daysInGrid.map((day, idx) => (
-              <div 
-                key={idx}
-                className={`p-2 rounded-lg border text-xs flex flex-col items-center justify-between transition-all ${
-                  day.isLogged 
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 shadow-sm' 
-                    : 'bg-white border-slate-200 text-slate-400'
-                } ${day.isToday ? 'ring-2 ring-blue-500 font-bold' : ''}`}
-                title={`${day.dateStr}: ${day.isLogged ? 'Active Login Recorded' : 'No Login'}`}
-              >
-                <span className="text-[10px] text-slate-400 uppercase font-mono">{day.weekday}</span>
-                <span className={`text-sm font-bold my-1 ${day.isLogged ? 'text-emerald-700' : 'text-slate-500'}`}>
-                  {day.dayNum}
-                </span>
-                <span className="text-[9px] font-mono opacity-80">{day.month}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-600 gap-2">
-            <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-amber-500" />
-              <span>Current Streak: <strong>{streak} Days</strong></span>
-            </div>
-            <div>
-              <span>Total Unique Login Days: <strong>{loginDates.length} Days</strong></span>
-            </div>
-            {/* <div>
-              <span>Platform Attendance Rate: <strong className="text-emerald-600">96.4% (Excellent)</strong></span>
-            </div> */}
-          </div>
-        </div>
       </div>
     </div>
   );
