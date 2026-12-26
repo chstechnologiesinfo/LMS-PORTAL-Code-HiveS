@@ -168,7 +168,10 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   if (role === 'trainer') {
-    const trainer = (db.trainers || []).find(t => t.email.toLowerCase() === email.trim().toLowerCase());
+    const loginId = (email || '').trim().toLowerCase();
+    const trainer = (db.trainers || []).find(
+      t => t.email?.toLowerCase() === loginId || t.id?.toLowerCase() === loginId
+    );
     if (trainer) {
       const validPassword = trainer.password || 'trainer123';
       if (password === validPassword) {
@@ -543,7 +546,7 @@ app.post('/api/superadmin/trainers', (req, res) => {
   const {
     name, email, phone, domain, experience, activeBatches,
     studentsCount, baseSalary, perBatchRate, status, image, avatar,
-    password, dob, address, role
+    password, dob, address, role, classesCompleted, daysLeft, timings
   } = req.body;
 
   if (!name || !domain) {
@@ -570,6 +573,9 @@ app.post('/api/superadmin/trainers', (req, res) => {
     perBatchRate: Number(perBatchRate) || 15000,
     totalPaid: 0,
     pendingSalary: Number(baseSalary) || 60000,
+    classesCompleted: Number(classesCompleted) || 0,
+    daysLeft: Number(daysLeft) || 30,
+    timings: timings || '09:30 AM - 11:30 AM IST',
     status: status || 'Active'
   };
 
@@ -600,6 +606,9 @@ app.put('/api/superadmin/trainers/:id', (req, res) => {
   if (req.body.studentsCount !== undefined) trainer.studentsCount = Number(req.body.studentsCount);
   if (req.body.baseSalary !== undefined) trainer.baseSalary = Number(req.body.baseSalary);
   if (req.body.perBatchRate !== undefined) trainer.perBatchRate = Number(req.body.perBatchRate);
+  if (req.body.classesCompleted !== undefined) trainer.classesCompleted = Number(req.body.classesCompleted);
+  if (req.body.daysLeft !== undefined) trainer.daysLeft = Number(req.body.daysLeft);
+  if (req.body.timings !== undefined) trainer.timings = String(req.body.timings).trim();
   if (req.body.status !== undefined) trainer.status = req.body.status;
 
   writeData(db);
@@ -1675,6 +1684,9 @@ app.get('/api/trainer/:id/dashboard', (req, res) => {
   // Trainer messages to Super Admin
   const messages = (db.trainerMessages || []).filter(m => m.trainerId === trainer.id);
 
+  // Trainer live recorded videos
+  const videos = (db.trainerVideos || []).filter(v => v.trainerId === trainer.id);
+
   res.json({
     success: true,
     trainer,
@@ -1682,7 +1694,8 @@ app.get('/api/trainer/:id/dashboard', (req, res) => {
     studentsCount: studentRoster.length,
     students: studentRoster,
     liveSessions,
-    messages
+    messages,
+    videos
   });
 });
 
@@ -1856,7 +1869,7 @@ app.put('/api/trainer/:id/profile', (req, res) => {
   const trainer = (db.trainers || []).find(t => t.id === req.params.id);
   if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
 
-  const { name, phone, domain, role, experience, dob, address, meetingLink, image } = req.body;
+  const { name, phone, domain, role, experience, dob, address, meetingLink, image, classesCompleted, daysLeft, timings } = req.body;
   if (name !== undefined && String(name).trim()) trainer.name = String(name).trim();
   if (phone !== undefined) trainer.phone = String(phone).trim();
   if (domain !== undefined && String(domain).trim()) trainer.domain = String(domain).trim();
@@ -1866,6 +1879,9 @@ app.put('/api/trainer/:id/profile', (req, res) => {
   if (address !== undefined) trainer.address = String(address).trim();
   if (meetingLink !== undefined) trainer.meetingLink = String(meetingLink).trim();
   if (image !== undefined) trainer.image = image;
+  if (classesCompleted !== undefined) trainer.classesCompleted = Number(classesCompleted);
+  if (daysLeft !== undefined) trainer.daysLeft = Number(daysLeft);
+  if (timings !== undefined) trainer.timings = String(timings).trim();
 
   writeData(db);
   res.json({ success: true, trainer, message: 'Profile updated successfully' });
@@ -1908,6 +1924,55 @@ app.post('/api/trainer/:id/messages', (req, res) => {
   db.trainerMessages.unshift(newMessage);
   writeData(db);
   res.status(201).json({ success: true, message: newMessage });
+});
+
+// Trainer Live Recorded Videos CRUD (stored in DB)
+app.get('/api/trainer/:id/videos', (req, res) => {
+  const db = readData();
+  const videos = (db.trainerVideos || []).filter(v => v.trainerId === req.params.id);
+  res.json(videos);
+});
+
+app.post('/api/trainer/:id/videos', (req, res) => {
+  const db = readData();
+  const trainer = (db.trainers || []).find(t => t.id === req.params.id);
+  if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
+
+  const { title, courseId, courseTitle, videoUrl, date, duration, description } = req.body;
+  if (!title || !videoUrl) {
+    return res.status(400).json({ success: false, message: 'Video title and video URL are required' });
+  }
+
+  const course = (db.courses || []).find(c => c.id === courseId);
+  const newVideo = {
+    id: `vid-${Date.now()}`,
+    trainerId: trainer.id,
+    trainerName: trainer.name,
+    courseId: courseId || null,
+    courseTitle: courseTitle || (course ? course.title : trainer.domain || 'Live Session Recording'),
+    title: String(title).trim(),
+    videoUrl: String(videoUrl).trim(),
+    date: date || new Date().toISOString().split('T')[0],
+    duration: duration || '60 mins',
+    description: (description || '').trim(),
+    createdAt: new Date().toISOString()
+  };
+
+  if (!db.trainerVideos) db.trainerVideos = [];
+  db.trainerVideos.unshift(newVideo);
+  writeData(db);
+  res.status(201).json({ success: true, video: newVideo });
+});
+
+app.delete('/api/trainer/videos/:videoId', (req, res) => {
+  const db = readData();
+  const prevLen = (db.trainerVideos || []).length;
+  db.trainerVideos = (db.trainerVideos || []).filter(v => v.id !== req.params.videoId);
+  if (db.trainerVideos.length === prevLen) {
+    return res.status(404).json({ success: false, message: 'Recorded video not found' });
+  }
+  writeData(db);
+  res.json({ success: true, message: 'Recorded video removed' });
 });
 
 // ==========================================

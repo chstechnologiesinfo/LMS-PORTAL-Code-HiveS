@@ -136,6 +136,9 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
     studentsCount: 100,
     baseSalary: 75000,
     perBatchRate: 20000,
+    classesCompleted: 0,
+    daysLeft: 30,
+    timings: '09:30 AM - 11:30 AM IST',
     status: 'Active'
   };
   const [formData, setFormData] = useState(initialForm);
@@ -201,6 +204,9 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
       studentsCount: trainer.studentsCount || 0,
       baseSalary: trainer.baseSalary || 60000,
       perBatchRate: trainer.perBatchRate || 15000,
+      classesCompleted: trainer.classesCompleted ?? 0,
+      daysLeft: trainer.daysLeft ?? 30,
+      timings: trainer.timings || '09:30 AM - 11:30 AM IST',
       status: trainer.status || 'Active'
     });
     setShowEditPassword(false);
@@ -953,6 +959,39 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
                 </div>
 
                 <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Classes Completed</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.classesCompleted}
+                    onChange={(e) => setFormData({ ...formData, classesCompleted: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Days Left</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.daysLeft}
+                    onChange={(e) => setFormData({ ...formData, daysLeft: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Class Timings</label>
+                  <input
+                    type="text"
+                    value={formData.timings}
+                    onChange={(e) => setFormData({ ...formData, timings: e.target.value })}
+                    placeholder="e.g. 09:30 AM - 11:30 AM IST"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div>
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Per Batch Rate (₹)</label>
                   <input
                     type="number"
@@ -1231,6 +1270,39 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
                     value={formData.baseSalary}
                     onChange={(e) => setFormData({ ...formData, baseSalary: e.target.value })}
                     className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Classes Completed</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.classesCompleted}
+                    onChange={(e) => setFormData({ ...formData, classesCompleted: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Days Left</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.daysLeft}
+                    onChange={(e) => setFormData({ ...formData, daysLeft: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Class Timings</label>
+                  <input
+                    type="text"
+                    value={formData.timings}
+                    onChange={(e) => setFormData({ ...formData, timings: e.target.value })}
+                    placeholder="e.g. 09:30 AM - 11:30 AM IST"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
 

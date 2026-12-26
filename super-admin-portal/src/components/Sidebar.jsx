@@ -30,6 +30,7 @@ export default function Sidebar({
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: null },
     { id: 'colleges', label: 'Assigned Colleges', icon: Building2, badge: adminsCount ? `${adminsCount} Colleges` : null },
+    { id: 'trainers', label: 'Trainers Directory', icon: GraduationCap, badge: trainersCount ? `${trainersCount} Trainers` : 'CRUD' },
     { id: 'students', label: 'Students Directory', icon: Users, badge: studentsCount ? `${studentsCount} Students` : 'CRUD' },
     { id: 'student-payments', label: 'Student Fee Ledger', icon: Wallet, badge: 'Fee Status' },
     { id: 'internship-courses', label: 'Internship Courses', icon: Briefcase, badge: internshipCoursesCount ? `${internshipCoursesCount} Tracks` : 'Tracks' },

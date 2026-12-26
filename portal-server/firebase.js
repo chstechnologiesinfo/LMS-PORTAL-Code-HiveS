@@ -21,6 +21,7 @@ export const TABLES = {
   adminInquiries: 'super_admin_admin_inquiries',
   notifications: 'super_admin_notifications',
   trainerMessages: 'super_admin_trainer_messages',
+  trainerVideos: 'super_admin_trainer_videos',
   financials: 'super_admin_financials',
   websiteConfig: 'super_admin_website_config',
 };
@@ -226,6 +227,7 @@ export async function loadOrSeedFirestore(fallbackData) {
       adminInquiriesSnap,
       notificationsSnap,
       trainerMessagesSnap,
+      trainerVideosSnap,
       financialsDoc,
       websiteConfigDoc,
       portalSettingsDoc,
@@ -241,6 +243,7 @@ export async function loadOrSeedFirestore(fallbackData) {
       firestore.collection(TABLES.adminInquiries).get(),
       firestore.collection(TABLES.notifications).get(),
       firestore.collection(TABLES.trainerMessages).get(),
+      firestore.collection(TABLES.trainerVideos).get(),
       firestore.collection(TABLES.financials).doc('summary').get(),
       firestore.collection(TABLES.websiteConfig).doc('config').get(),
       firestore.collection(TABLES.websiteConfig).doc('portal_settings').get(),
@@ -260,6 +263,7 @@ export async function loadOrSeedFirestore(fallbackData) {
       adminInquiries: adminInquiriesSnap.docs.map((d) => d.data()),
       notifications: notificationsSnap.docs.map((d) => d.data()),
       trainerMessages: trainerMessagesSnap.docs.map((d) => d.data()),
+      trainerVideos: trainerVideosSnap.docs.map((d) => d.data()),
       ...(financialsDoc.exists ? { financials: financialsDoc.data() } : {}),
       ...(websiteConfigDoc.exists ? { websiteConfig: websiteConfigDoc.data() } : {}),
       ...(portalSettingsDoc.exists ? { portalSettings: portalSettingsDoc.data() } : {}),
@@ -305,6 +309,7 @@ export async function persistToFirestore(data) {
     syncCollection(firestore, TABLES.adminInquiries, data.adminInquiries || []),
     syncCollection(firestore, TABLES.notifications, data.notifications || []),
     syncCollection(firestore, TABLES.trainerMessages, data.trainerMessages || []),
+    syncCollection(firestore, TABLES.trainerVideos, data.trainerVideos || []),
     data.financials
       ? firestore
           .collection(TABLES.financials)
