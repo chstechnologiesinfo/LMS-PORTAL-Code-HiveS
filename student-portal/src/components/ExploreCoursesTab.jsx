@@ -12,7 +12,8 @@ import {
   Search,
   Code2,
   User,
-  RotateCcw
+  RotateCcw,
+  Lock
 } from 'lucide-react';
 
 function highlightMatch(text, query) {
@@ -49,7 +50,8 @@ function CourseCard({
   isEnrolling, 
   onGoToLearning, 
   type = 'internship',
-  searchQuery = ''
+  searchQuery = '',
+  onLockedClick
 }) {
   const discountPct = course.discountPercentage !== undefined
     ? course.discountPercentage
@@ -89,7 +91,7 @@ function CourseCard({
             {course.code || course.category}
           </span>
           <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 shrink-0 ${badgeStyles.bg}`}>
-            <BadgeIcon className="w-3 h-3" />
+            {type === 'certification' ? <Lock className="w-3 h-3" /> : <BadgeIcon className="w-3 h-3" />}
             {badgeStyles.label}
           </span>
         </div>
@@ -163,7 +165,16 @@ function CourseCard({
             Syllabus
           </button>
 
-          {isEnrolled ? (
+          {type === 'certification' ? (
+            <button
+              type="button"
+              onClick={onLockedClick}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition-all cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              Updating Soon
+            </button>
+          ) : isEnrolled ? (
             <button
               type="button"
               onClick={onGoToLearning}
@@ -199,6 +210,7 @@ export default function ExploreCoursesTab({
   const [toastMessage, setToastMessage] = useState(null);
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [showUpdatingModal, setShowUpdatingModal] = useState(false);
 
   const filterCourse = (c) => {
     if (!c) return false;
@@ -224,9 +236,14 @@ export default function ExploreCoursesTab({
     setAppliedSearch('');
   };
 
-  const rawInternships = (allCourses || []).filter(c => c.isInternship);
-  const rawCertifications = (allCourses || []).filter(c => !c.isInternship && !c.isTechnical);
-  const rawTechnical = (allCourses || []).filter(c => c.isTechnical);
+  const isNotEnrolled = (c) => {
+    if (!c) return false;
+    return !enrolledCourseIds.includes(c.id) && !(c.courseId && enrolledCourseIds.includes(c.courseId));
+  };
+
+  const rawInternships = (allCourses || []).filter(c => c.isInternship && isNotEnrolled(c));
+  const rawCertifications = (allCourses || []).filter(c => !c.isInternship && !c.isTechnical && isNotEnrolled(c));
+  const rawTechnical = (allCourses || []).filter(c => c.isTechnical && isNotEnrolled(c));
 
   const internshipCourses = rawInternships;
   const certificationCourses = rawCertifications.filter(filterCourse);
@@ -288,6 +305,7 @@ export default function ExploreCoursesTab({
                 onOpenSyllabus={setActiveModalCourse}
                 isEnrolling={enrollingId === course.id}
                 onGoToLearning={onGoToLearning}
+                onLockedClick={() => setShowUpdatingModal(true)}
               />
             ))}
           </div>
@@ -301,10 +319,16 @@ export default function ExploreCoursesTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-200 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shadow-xs">
-              <Award className="w-5 h-5" />
+              <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Certification Courses</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">Certification Courses</h2>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-700 border border-red-200">
+                  <Lock className="w-3 h-3" />
+                  Updating Soon
+                </span>
+              </div>
               <p className="text-xs text-slate-500">Industry-recognized skill development programs with verified digital credentials</p>
             </div>
           </div>
@@ -375,6 +399,7 @@ export default function ExploreCoursesTab({
                 onOpenSyllabus={setActiveModalCourse}
                 isEnrolling={enrollingId === course.id}
                 onGoToLearning={onGoToLearning}
+                onLockedClick={() => setShowUpdatingModal(true)}
               />
             ))}
           </div>
@@ -428,6 +453,7 @@ export default function ExploreCoursesTab({
                 onOpenSyllabus={setActiveModalCourse}
                 isEnrolling={enrollingId === course.id}
                 onGoToLearning={onGoToLearning}
+                onLockedClick={() => setShowUpdatingModal(true)}
               />
             ))}
           </div>
@@ -488,7 +514,19 @@ export default function ExploreCoursesTab({
               >
                 Close
               </button>
-              {!enrolledCourseIds.includes(activeModalCourse.id) && (
+              {!activeModalCourse.isInternship && !activeModalCourse.isTechnical ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveModalCourse(null);
+                    setShowUpdatingModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs cursor-pointer"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Updating Soon
+                </button>
+              ) : !enrolledCourseIds.includes(activeModalCourse.id) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -501,6 +539,30 @@ export default function ExploreCoursesTab({
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Updating Soon Modal for Certification Courses */}
+      {showUpdatingModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-red-100 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center text-red-600">
+              <Lock className="w-7 h-7" />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-lg font-extrabold text-slate-900">Updating Soon</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                We are working on it and we will let you know those soon in next update
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowUpdatingModal(false)}
+              className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+            >
+              OK
+            </button>
           </div>
         </div>
       )}

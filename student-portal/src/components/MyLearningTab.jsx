@@ -267,26 +267,6 @@ export default function MyLearningTab({
                       )}
                     </div>
                   </div>
-
-                  {/* Mark complete button */}
-                  <div className="sm:self-center shrink-0">
-                    {isCompleted ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        Completed
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={updating}
-                        onClick={() => handleMarkModuleComplete(mod.id)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        {updating ? 'Saving...' : 'Mark as Completed'}
-                      </button>
-                    )}
-                  </div>
                 </div>
               </div>
             );
