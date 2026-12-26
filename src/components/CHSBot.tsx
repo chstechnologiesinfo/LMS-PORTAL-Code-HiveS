@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { COURSES, type CourseItem } from '../data/programData';
 import './CHSBot.css';
 
@@ -68,13 +68,11 @@ function detectCourseMention(text: string): string | undefined {
 
 export function CHSBot({ onOpenApply }: CHSBotProps) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [showMenu, setShowMenu] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
@@ -83,11 +81,7 @@ export function CHSBot({ onOpenApply }: CHSBotProps) {
     });
   }, [messages, loading, open, showMenu]);
 
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
-
-  async function sendMessage(text = draft) {
+  async function sendMessage(text: string) {
     const message = text.trim();
     if (!message || loading) return;
 
@@ -97,7 +91,6 @@ export function CHSBot({ onOpenApply }: CHSBotProps) {
     }));
     setMessages((current) => [...current, { role: 'user', content: message }]);
     setShowMenu(false);
-    setDraft('');
     setError('');
     setLoading(true);
 
@@ -161,11 +154,6 @@ export function CHSBot({ onOpenApply }: CHSBotProps) {
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    void sendMessage();
   }
 
   function handleSelectCourse(course: CourseItem) {
@@ -365,24 +353,6 @@ export function CHSBot({ onOpenApply }: CHSBotProps) {
             </div>
           )}
 
-          <form className="chsbot-composer" onSubmit={handleSubmit}>
-            <input
-              ref={inputRef}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask CHS BOT anything..."
-              aria-label="Message CHS BOT"
-              maxLength={2000}
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              disabled={loading || !draft.trim()}
-              aria-label="Send message"
-            >
-              ➤
-            </button>
-          </form>
           <footer className="chsbot-footer">
             CHS BOT &bull; Student Guidance Assistant
           </footer>
