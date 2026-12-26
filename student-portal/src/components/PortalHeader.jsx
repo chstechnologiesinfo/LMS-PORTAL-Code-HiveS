@@ -117,18 +117,24 @@ export default function PortalHeader({
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           )}
-          <div className="inline-flex items-center gap-1 font-logo font-bold text-xl tracking-tight leading-none shrink-0 select-none">
-            <span className="text-[#0f172a]">Code</span>
-            <span className="text-blue-600">:</span>
-            <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-xs">HiveS</span>
+          <div className="inline-flex items-center gap-2 shrink-0 select-none">
+            <img
+              src="/favicon.jpg"
+              alt="CHS Technologies"
+              className="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+            />
+            <div className="inline-flex items-center gap-1 font-bold text-xl tracking-tight leading-none">
+              <span className="text-slate-900">Code</span>
+              <span className="text-purple-500">:</span>
+              <span className="px-2.5 py-1 rounded-lg bg-purple-600 text-white shadow-md shadow-purple-500/20">HiveS</span>
+            </div>
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800 rounded-full border border-blue-200">
+              <span className="px-4 py-0.5 text-[14px] font-bold uppercase tracking-wider bg-purple-100 text-purple-800 rounded-full border border-purple-200">
                 Student Hub
               </span>
             </div>
-            <p className="text-xs text-slate-500 hidden sm:block">National Skills &amp; Internship Certification Ecosystem</p>
           </div>
         </div>
 
@@ -147,7 +153,7 @@ export default function PortalHeader({
                 className="h-9 w-9 rounded-full object-cover ring-2 ring-blue-500/20" 
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStudent.name || 'Student')}&background=2563eb&color=fff&size=256`;
+                  e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStudent.name || 'Student')}&background=e31317&color=fff&size=256`;
                 }}
               />
               <span className="hidden max-w-40 text-left sm:block">
@@ -166,7 +172,7 @@ export default function PortalHeader({
                     className="h-10 w-10 rounded-full object-cover ring-2 ring-blue-500/20 shrink-0"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStudent.name || 'Student')}&background=2563eb&color=fff&size=256`;
+                      e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentStudent.name || 'Student')}&background=e31317&color=fff&size=256`;
                     }}
                   />
                   <div className="min-w-0">

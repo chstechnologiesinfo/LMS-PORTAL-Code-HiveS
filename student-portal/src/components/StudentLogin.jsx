@@ -32,14 +32,21 @@ export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
     <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8">
         <div className="mb-6 flex flex-col gap-2">
-          <div className="inline-flex items-center gap-1 font-logo font-bold text-2xl tracking-tight leading-none select-none">
-            <span className="text-[#0f172a]">Code</span>
-            <span className="text-blue-600">:</span>
-            <span className="px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-xs">HiveS</span>
+          <div className="inline-flex items-center gap-2 shrink-0 select-none">
+            <img
+              src="/favicon.jpg"
+              alt="CHS Technologies"
+              className="w-10 h-10 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+            />
+            <div className="inline-flex items-center gap-1 font-bold text-2xl tracking-tight leading-none">
+              <span className="text-slate-900">Code</span>
+              <span className="text-purple-500">:</span>
+              <span className="px-2.5 py-1 rounded-lg bg-purple-600 text-white shadow-md shadow-purple-500/20">HiveS</span>
+            </div>
           </div>
           <div>
             <h1 className="text-xl font-extrabold text-slate-900">Student sign in</h1>
-            <p className="text-sm text-slate-500">Access your Code:Hives learning portal</p>
+            <p className="text-sm text-slate-500">Access your Code : HiveS learning portal</p>
           </div>
         </div>
 

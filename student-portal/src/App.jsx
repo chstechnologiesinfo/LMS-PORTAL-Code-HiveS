@@ -184,29 +184,36 @@ export default function App() {
 
   if (portalLocked) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 font-sans">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center shadow-2xl space-y-5">
-          <div className="inline-flex items-center gap-1 font-bold text-2xl tracking-tight leading-none select-none">
-            <span className="text-white">Code</span>
-            <span className="text-purple-400">:</span>
-            <span className="px-2.5 py-1 rounded-lg bg-purple-600 text-white shadow-md shadow-purple-500/20">HiveS</span>
+      <div className="min-h-screen bg-white text-slate-900 flex flex-col items-center justify-center p-6 font-sans">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-xl space-y-5">
+          <div className="inline-flex items-center justify-center gap-2 select-none">
+            <img
+              src="/favicon.jpg"
+              alt="CHS Technologies"
+              className="w-10 h-10 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+            />
+            <div className="inline-flex items-center gap-1 font-bold text-2xl tracking-tight leading-none">
+              <span className="text-slate-900">Code</span>
+              <span className="text-purple-500">:</span>
+              <span className="px-2.5 py-1 rounded-lg bg-purple-600 text-white shadow-md shadow-purple-500/20">HiveS</span>
+            </div>
           </div>
 
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
-            <Lock className="w-8 h-8 text-amber-400" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center">
+            <Lock className="w-8 h-8 text-red-600" />
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-black tracking-tight text-white">
+            <h1 className="text-xl font-black tracking-tight text-slate-900">
               Student Portal is Currently Locked
             </h1>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               This portal is temporarily locked by the Super Admin while the platform is being configured. It will be unlocked once ready.
             </p>
           </div>
 
           <div className="pt-2">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
               <Lock className="w-3 h-3" />
               Access Controlled by Super Admin
             </span>
@@ -217,7 +224,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen h-[100dvh] bg-slate-50 flex flex-col font-sans overflow-hidden">
+    <div className="h-screen h-[100dvh] bg-white flex flex-col font-sans overflow-hidden">
       <PortalHeader
         currentStudent={studentData}
         isAuthenticated={Boolean(currentStudentId)}

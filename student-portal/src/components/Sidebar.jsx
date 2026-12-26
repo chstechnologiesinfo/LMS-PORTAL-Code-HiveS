@@ -106,7 +106,7 @@ export default function Sidebar({ activeTab, setActiveTab, student, mobileOpen, 
               <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
               <span className="truncate font-mono text-[11px]">{student?.collegeCode || 'COL-001'}</span>
             </div>
-            <p className="text-[10px] text-slate-400 mt-1">Affiliated with National Code:Hives Registry</p>
+            <p className="text-[10px] text-slate-400 mt-1">Affiliated with National Code : HiveS Registry</p>
           </div>
         </div>
       </aside>

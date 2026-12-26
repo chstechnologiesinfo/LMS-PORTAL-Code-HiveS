@@ -171,7 +171,7 @@ export default function DashboardTab({ student, coursesProgress, calendarInfo, o
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || 'Student')}&background=2563eb&color=fff&size=256`;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || 'Student')}&background=e31317&color=fff&size=256`;
                       }}
                     />
                   </div>
