@@ -14,7 +14,7 @@
   background: transparent; cursor: pointer; text-align: center; font: inherit;
 }
 .chsbot-launcher {
-  position: relative; flex: 0 0 136px; width: 136px; height: 170px; padding: 0; margin-bottom: -18px;
+  position: relative; flex: 0 0 172px; width: 172px; height: 215px; padding: 0; margin-bottom: -22px;
   border: 0; border-radius: 0; overflow: visible; display: block; box-sizing: border-box;
   background: transparent;
   box-shadow: none;
@@ -178,6 +178,7 @@
 .chsbot-footer { padding: 8px; color: #9ca3af; background: white; border-top: 1px solid #f3f4f6; text-align: center; font-size: 10px; }
 @media (max-width: 520px) {
   .chsbot-root { right: 12px; bottom: 12px; }
+  .chsbot-launcher { flex: 0 0 156px; width: 156px; height: 195px; margin-bottom: -20px; }
   .chsbot-panel { width: min(330px, calc(100vw - 28px)); height: min(470px, calc(100dvh - 96px)); border-radius: 18px; }
   .chsbot-header { min-height: 68px; padding: 10px 12px; }
   .chsbot-header-avatar { width: 44px; height: 52px; flex: 0 0 44px; }
