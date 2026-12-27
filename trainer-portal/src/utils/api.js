@@ -13,6 +13,24 @@ export async function login(emailOrId, password) {
   return res.json();
 }
 
+export async function requestTrainerOtp(emailOrId) {
+  const res = await fetch(`${API_BASE}/trainer/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: (emailOrId || '').trim() })
+  });
+  return res.json();
+}
+
+export async function resetTrainerPassword(emailOrId, otp, newPassword) {
+  const res = await fetch(`${API_BASE}/trainer/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: (emailOrId || '').trim(), otp: otp.trim(), newPassword })
+  });
+  return res.json();
+}
+
 export async function getTrainerDashboard(trainerId) {
   const res = await fetch(`${API_BASE}/trainer/${trainerId}/dashboard`);
   return res.json();

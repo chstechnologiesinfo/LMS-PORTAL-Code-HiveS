@@ -1,17 +1,25 @@
 import React, { useState } from 'react';
-import { GraduationCap, LockKeyhole, Eye, EyeOff } from 'lucide-react';
-import { login } from '../utils/api';
+import { LockKeyhole, Eye, EyeOff, Mail, KeyRound, ArrowLeft } from 'lucide-react';
+import { login, requestStudentOtp, resetStudentPassword } from '../utils/api';
 
 export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
+  const [mode, setMode] = useState('login'); // 'login' | 'forgot' | 'reset'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    setInfoMessage('');
     setIsSubmitting(true);
 
     try {
@@ -24,6 +32,61 @@ export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
       onLoginSuccess(result.user.id);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'Could not sign in. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSendOtp = async (event) => {
+    event.preventDefault();
+    setError('');
+    setInfoMessage('');
+    setIsSubmitting(true);
+
+    try {
+      const result = await requestStudentOtp(email.trim());
+      if (!result?.success) {
+        setError(result?.message || 'Failed to send OTP email.');
+        return;
+      }
+      setInfoMessage(result.message || 'OTP sent to your registered email.');
+      setMode('reset');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send OTP. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setInfoMessage('');
+
+    if (newPassword.length < 6) {
+      setError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await resetStudentPassword(email.trim(), otp.trim(), newPassword);
+      if (!result?.success) {
+        setError(result?.message || 'Could not verify OTP or reset password.');
+        return;
+      }
+      setOtp('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPassword('');
+      setInfoMessage(result.message || 'Password reset successfully. Please sign in.');
+      setMode('login');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset password. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -46,67 +109,239 @@ export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
             </div>
           </div>
           <div>
-            <h1 className="text-xl font-normal text-slate-900">Student sign in</h1>
-            <p className="text-sm text-slate-500">Access your Code : HiveS learning portal</p>
+            <h1 className="text-xl font-normal text-slate-900">
+              {mode === 'login' ? 'Student sign in' : mode === 'forgot' ? 'Forgot password' : 'Verify OTP & reset'}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {mode === 'login'
+                ? 'Access your Code : HiveS learning portal'
+                : mode === 'forgot'
+                ? 'Receive a 6-digit OTP on your registered email'
+                : 'Enter the 6-digit OTP sent to your email'}
+            </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="student-email" className="mb-1.5 block text-sm font-semibold text-slate-700">
-              Email address
-            </label>
-            <input
-              ref={emailInputRef}
-              id="student-email"
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
+        {infoMessage && (
+          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+            {infoMessage}
           </div>
-          <div>
-            <label htmlFor="student-password" className="mb-1.5 block text-sm font-semibold text-slate-700">
-              Password
-            </label>
-            <div className="relative">
+        )}
+
+        {error && (
+          <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            {error}
+          </p>
+        )}
+
+        {mode === 'login' && (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="student-email" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                Email address
+              </label>
               <input
-                id="student-password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
+                ref={emailInputRef}
+                id="student-email"
+                type="email"
+                autoComplete="username"
                 required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="student-password" className="block text-sm font-semibold text-slate-700">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setInfoMessage('');
+                    setMode('forgot');
+                  }}
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div className="relative">
+                <input
+                  id="student-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60 cursor-pointer"
+            >
+              <LockKeyhole className="h-4 w-4" />
+              <span>{isSubmitting ? 'Signing in...' : 'Sign in'}</span>
+            </button>
+          </form>
+        )}
+
+        {mode === 'forgot' && (
+          <form onSubmit={handleSendOtp} className="space-y-4">
+            <div>
+              <label htmlFor="student-forgot-email" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                Registered Email address
+              </label>
+              <input
+                id="student-forgot-email"
+                type="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            >
+              <Mail className="h-4 w-4" />
+              <span>{isSubmitting ? 'Sending OTP...' : 'Send OTP to Email'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setInfoMessage('');
+                setMode('login');
+              }}
+              className="flex w-full items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to sign in</span>
+            </button>
+          </form>
+        )}
+
+        {mode === 'reset' && (
+          <form onSubmit={handleResetSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="student-reset-otp" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                6-Digit OTP
+              </label>
+              <input
+                id="student-reset-otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                value={otp}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tracking-widest text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="student-reset-new-password" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  id="student-reset-new-password"
+                  type={showNewPassword ? 'text' : 'password'}
+                  required
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="student-reset-confirm-password" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                Confirm New Password
+              </label>
+              <div className="relative">
+                <input
+                  id="student-reset-confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>{isSubmitting ? 'Resetting...' : 'Verify OTP & Reset Password'}</span>
+            </button>
+
+            <div className="flex items-center justify-between text-xs">
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                onClick={() => {
+                  setError('');
+                  setMode('forgot');
+                }}
+                className="font-semibold text-blue-600 hover:underline cursor-pointer"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                Resend OTP
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setInfoMessage('');
+                  setMode('login');
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to sign in</span>
               </button>
             </div>
-          </div>
-
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
-          >
-            <LockKeyhole className="h-4 w-4" />
-            {isSubmitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+          </form>
+        )}
       </section>
     </main>
   );

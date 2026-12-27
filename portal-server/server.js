@@ -3,7 +3,7 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail, sendCertificateEmail, sendSuperAdminOtpEmail } from './mailer.js';
+import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail, sendCertificateEmail, sendSuperAdminOtpEmail, sendPasswordResetOtpEmail } from './mailer.js';
 import {
   getFirestoreStatus,
   loadOrSeedFirestore,
@@ -744,6 +744,115 @@ app.post('/api/superadmin/reset-password', (req, res) => {
     message: 'Password reset successfully. You can now sign in with your new password.',
   });
 });
+
+// Shared helper for Student & Trainer OTP password reset
+async function handleUserForgotPassword(req, res, { findUser, roleLabel }) {
+  const db = readData();
+  const identifier = String(req.body?.email || '').trim().toLowerCase();
+  if (!identifier) {
+    return res.status(400).json({ success: false, message: 'Please enter your registered email address.' });
+  }
+
+  const user = findUser(db, identifier);
+  if (!user) {
+    return res.status(404).json({ success: false, message: `No ${roleLabel} account found for that email or ID.` });
+  }
+  if (!user.email) {
+    return res.status(400).json({ success: false, message: `No email address is registered for this ${roleLabel}.` });
+  }
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  user.resetOtp = {
+    code: otp,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    createdAt: new Date().toISOString(),
+  };
+  writeData(db);
+
+  const emailResult = await sendPasswordResetOtpEmail({
+    to: user.email,
+    name: user.name,
+    roleLabel,
+    otp,
+  });
+
+  if (!emailResult.sent) {
+    return res.status(500).json({
+      success: false,
+      message: `Could not send OTP email (${emailResult.reason || 'Email transport error'}).`,
+    });
+  }
+
+  return res.json({
+    success: true,
+    message: `OTP sent to ${user.email}. Please check your inbox.`,
+  });
+}
+
+function handleUserResetPassword(req, res, { findUser, roleLabel }) {
+  const db = readData();
+  const identifier = String(req.body?.email || '').trim().toLowerCase();
+  const otp = String(req.body?.otp || '').trim();
+  const newPassword = String(req.body?.newPassword || '').trim();
+
+  const user = findUser(db, identifier);
+  if (!user) {
+    return res.status(404).json({ success: false, message: `No ${roleLabel} account found.` });
+  }
+
+  const otpRecord = user.resetOtp;
+  if (!otpRecord || !otpRecord.code) {
+    return res.status(400).json({ success: false, message: 'No active OTP found. Please request a new OTP.' });
+  }
+  if (Date.now() > Number(otpRecord.expiresAt)) {
+    delete user.resetOtp;
+    writeData(db);
+    return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new OTP.' });
+  }
+  if (otp !== String(otpRecord.code)) {
+    return res.status(400).json({ success: false, message: 'Invalid OTP. Please check your email and try again.' });
+  }
+  if (newPassword.length < 6) {
+    return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+  }
+
+  user.password = newPassword;
+  delete user.resetOtp;
+  writeData(db);
+
+  return res.json({
+    success: true,
+    message: 'Password reset successfully. You can now sign in with your new password.',
+  });
+}
+
+app.post('/api/student/forgot-password', (req, res) =>
+  handleUserForgotPassword(req, res, {
+    findUser: (db, id) => (db.students || []).find(s => s.email?.toLowerCase() === id),
+    roleLabel: 'Student',
+  })
+);
+
+app.post('/api/student/reset-password', (req, res) =>
+  handleUserResetPassword(req, res, {
+    findUser: (db, id) => (db.students || []).find(s => s.email?.toLowerCase() === id),
+    roleLabel: 'Student',
+  })
+);
+
+app.post('/api/trainer/forgot-password', (req, res) =>
+  handleUserForgotPassword(req, res, {
+    findUser: (db, id) => (db.trainers || []).find(t => t.email?.toLowerCase() === id || t.id?.toLowerCase() === id),
+    roleLabel: 'Trainer',
+  })
+);
+
+app.post('/api/trainer/reset-password', (req, res) =>
+  handleUserResetPassword(req, res, {
+    findUser: (db, id) => (db.trainers || []).find(t => t.email?.toLowerCase() === id || t.id?.toLowerCase() === id),
+    roleLabel: 'Trainer',
+  })
+);
 
 // ==========================================
 // COLLEGE ADMIN ENDPOINTS

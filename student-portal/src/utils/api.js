@@ -31,6 +31,24 @@ export async function login(email, password, role) {
   return res.json();
 }
 
+export async function requestStudentOtp(email) {
+  const res = await fetch(`${API_BASE}/student/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: (email || '').trim() })
+  });
+  return res.json();
+}
+
+export async function resetStudentPassword(email, otp, newPassword) {
+  const res = await fetch(`${API_BASE}/student/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: (email || '').trim(), otp: otp.trim(), newPassword })
+  });
+  return res.json();
+}
+
 export async function getStudentDashboard(studentId) {
   const res = await fetch(`${API_BASE}/student/dashboard/${studentId}`);
   return res.json();
