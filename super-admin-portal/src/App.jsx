@@ -14,6 +14,7 @@ import PlacementBlockTab from './components/PlacementBlockTab';
 import CertificationCoursesTab from './components/CertificationCoursesTab';
 import InternshipCoursesTab from './components/InternshipCoursesTab';
 import StudentsTab from './components/StudentsTab';
+import SuperAdminLogin from './components/SuperAdminLogin';
 
 import { 
   getSuperAdminDashboard, 
@@ -37,6 +38,13 @@ function getSavedSuperAdmin() {
 }
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      return localStorage.getItem('eduverse.superadmin.auth') === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
   const [superAdmin, setSuperAdmin] = useState(getSavedSuperAdmin);
   const [activeTab, setActiveTab] = useState(() => {
     try {
@@ -64,12 +72,30 @@ export default function App() {
   const mainContentRef = useRef(null);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     getPortalStatus().then((res) => {
       if (typeof res?.studentPortalLocked === 'boolean') {
         setStudentPortalLocked(res.studentPortalLocked);
       }
     }).catch(() => {});
-  }, []);
+  }, [isAuthenticated]);
+
+  const handleLoginSuccess = (user) => {
+    try {
+      localStorage.setItem('eduverse.superadmin.auth', 'true');
+      localStorage.setItem('eduverse.superadmin.profile', JSON.stringify(user));
+    } catch (e) {}
+    setSuperAdmin(user);
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('eduverse.superadmin.auth');
+    } catch (e) {}
+    setIsAuthenticated(false);
+    setDashboardData(null);
+  };
 
   const handleToggleStudentPortalLock = async () => {
     const nextLocked = !studentPortalLocked;
@@ -111,6 +137,7 @@ export default function App() {
   }, [activeTab]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     checkHealth();
     loadAllData();
 
@@ -120,7 +147,7 @@ export default function App() {
     }, 4000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isAuthenticated]);
 
   const checkHealth = async () => {
     const ok = await fetchHealth();
@@ -176,6 +203,8 @@ export default function App() {
       <PortalHeader 
         superAdminInfo={superAdmin || dashboardData?.superAdmin}
         serverConnected={serverConnected}
+        isAuthenticated={isAuthenticated}
+        onLogout={handleLogout}
         studentPortalLocked={studentPortalLocked}
         onToggleStudentPortalLock={handleToggleStudentPortalLock}
         onGoToProfile={() => setActiveTab('profile')}
@@ -183,6 +212,11 @@ export default function App() {
         setMobileOpen={setMobileMenuOpen}
       />
 
+      {!isAuthenticated ? (
+        <div className="flex-1 pt-16 overflow-y-auto flex items-center justify-center">
+          <SuperAdminLogin onLoginSuccess={handleLoginSuccess} />
+        </div>
+      ) : (
       <div className="flex-1 pt-16 flex overflow-hidden relative">
         {/* Fixed Left Sidebar */}
         <Sidebar 
@@ -316,6 +350,7 @@ export default function App() {
           </div>
         </main>
       </div>
+      )}
     </div>
   );
 }

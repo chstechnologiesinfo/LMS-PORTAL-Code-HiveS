@@ -4,6 +4,15 @@ const API_BASE =
     ? 'https://code-hives-portal-api.onrender.com/api'
     : 'http://localhost:5000/api');
 
+export async function loginSuperAdmin(email, password) {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), password, role: 'superadmin' })
+  });
+  return res.json();
+}
+
 export async function fetchHealth() {
   try {
     const res = await fetch(`${API_BASE}/health`);

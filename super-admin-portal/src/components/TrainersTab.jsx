@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+
+const TRAINER_PORTAL_URL =
+  import.meta.env.VITE_TRAINER_PORTAL_URL ||
+  (import.meta.env.PROD
+    ? 'https://code-hives-trainer-portal.onrender.com/'
+    : 'http://localhost:9997/');
 import { 
   GraduationCap, 
   Search, 
@@ -306,7 +312,7 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <a
-            href="http://localhost:5176"
+            href={TRAINER_PORTAL_URL}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all cursor-pointer"
@@ -682,12 +688,12 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
                 </span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                These credentials grant direct access to the Trainer Portal at <code className="text-purple-600 dark:text-purple-400 font-mono">http://localhost:5176</code>. Credentials can only be altered by Super Admin.
+                These credentials grant direct access to the Trainer Portal at <code className="text-purple-600 dark:text-purple-400 font-mono">{TRAINER_PORTAL_URL}</code>. Credentials can only be altered by Super Admin.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1 border-t border-purple-200/60 dark:border-purple-800/60">
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Authorized Login Email:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white">{activeTrainer.email}</span>
+                  <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Authorized Login ID / Email:</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white">{activeTrainer.email} ({activeTrainer.id})</span>
                 </div>
                 <div>
                   <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Portal Access Password:</span>
