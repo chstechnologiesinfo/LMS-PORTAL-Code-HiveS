@@ -267,6 +267,7 @@ export default function App() {
                 {activeTab === 'trainers' && (
                   <TrainersTab 
                     trainers={trainers}
+                    courses={allCourses}
                     onRefresh={() => loadAllData(true)}
                   />
                 )}

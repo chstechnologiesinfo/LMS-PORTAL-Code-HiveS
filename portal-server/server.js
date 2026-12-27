@@ -546,7 +546,8 @@ app.post('/api/superadmin/trainers', (req, res) => {
   const {
     name, email, phone, domain, experience, activeBatches,
     studentsCount, baseSalary, perBatchRate, status, image, avatar,
-    password, dob, address, role, classesCompleted, daysLeft, timings
+    password, dob, address, role, classesCompleted, daysLeft, timings,
+    courseId, courseTitle
   } = req.body;
 
   if (!name || !domain) {
@@ -576,6 +577,8 @@ app.post('/api/superadmin/trainers', (req, res) => {
     classesCompleted: Number(classesCompleted) || 0,
     daysLeft: Number(daysLeft) || 30,
     timings: timings || '09:30 AM - 11:30 AM IST',
+    courseId: courseId || null,
+    courseTitle: courseTitle || '',
     status: status || 'Active'
   };
 
@@ -609,6 +612,8 @@ app.put('/api/superadmin/trainers/:id', (req, res) => {
   if (req.body.classesCompleted !== undefined) trainer.classesCompleted = Number(req.body.classesCompleted);
   if (req.body.daysLeft !== undefined) trainer.daysLeft = Number(req.body.daysLeft);
   if (req.body.timings !== undefined) trainer.timings = String(req.body.timings).trim();
+  if (req.body.courseId !== undefined) trainer.courseId = req.body.courseId || null;
+  if (req.body.courseTitle !== undefined) trainer.courseTitle = req.body.courseTitle || '';
   if (req.body.status !== undefined) trainer.status = req.body.status;
 
   writeData(db);
@@ -1824,10 +1829,11 @@ app.get('/api/trainer/:id/dashboard', (req, res) => {
   // Certification courses are self-paced video modules posted by Super Admin and NOT enrolled for trainers
   const trainerFirst = (trainer.name || '').split(' ')[0].toLowerCase();
   const assignedCourses = (db.courses || []).filter(c => 
-    !!c.isInternship && (
+    (trainer.courseId && c.id === trainer.courseId) ||
+    (!!c.isInternship && (
       c.trainerId === trainer.id || 
       (c.trainerName && c.trainerName.toLowerCase().includes(trainerFirst))
-    )
+    ))
   );
 
   const assignedCourseIds = assignedCourses.map(c => c.id);
@@ -1891,10 +1897,11 @@ app.get('/api/trainer/:id/students', (req, res) => {
 
   const trainerFirst = (trainer.name || '').split(' ')[0].toLowerCase();
   const assignedCourses = (db.courses || []).filter(c => 
-    !!c.isInternship && (
+    (trainer.courseId && c.id === trainer.courseId) ||
+    (!!c.isInternship && (
       c.trainerId === trainer.id || 
       (c.trainerName && c.trainerName.toLowerCase().includes(trainerFirst))
-    )
+    ))
   );
   const assignedCourseIds = assignedCourses.map(c => c.id);
 

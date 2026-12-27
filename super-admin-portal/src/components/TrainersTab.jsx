@@ -51,10 +51,38 @@ const DEFAULT_DOMAINS = [
   'Data Engineering & Big Data'
 ];
 
-export default function TrainersTab({ trainers = [], onRefresh }) {
+const onlyDigits = (val, maxLen = 10) => String(val || '').replace(/\D/g, '').slice(0, maxLen);
+
+const validateTrainerForm = (data) => {
+  if (!data.name?.trim() || data.name.trim().length < 2) {
+    return 'Trainer full name must be at least 2 characters.';
+  }
+  const email = (data.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return 'Please enter a valid official email address.';
+  }
+  const phoneDigits = onlyDigits(data.phone, 10);
+  if (phoneDigits && !/^\d{10}$/.test(phoneDigits)) {
+    return 'Phone number must be exactly 10 numeric digits.';
+  }
+  if (!data.domain?.trim()) {
+    return 'Please select a domain / specialization.';
+  }
+  return '';
+};
+
+export default function TrainersTab({ trainers = [], courses = [], onRefresh }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [toastMessage, setToastMessage] = useState(null);
+  const [formError, setFormError] = useState('');
+
+  const domainOptions = Array.from(
+    new Set([
+      ...(courses || []).map((c) => c.category || c.title).filter(Boolean),
+      ...DEFAULT_DOMAINS
+    ])
+  );
 
   // Modal States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -133,7 +161,9 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
     image: '',
     password: 'Trainer@2026',
     phone: '',
-    domain: DEFAULT_DOMAINS[0],
+    domain: domainOptions[0] || DEFAULT_DOMAINS[0],
+    courseId: '',
+    courseTitle: '',
     role: 'Lead Technical Trainer',
     dob: '15 August 1990',
     address: 'Plot 42, Tech City Heights, Hyderabad, Telangana - 500081',
@@ -184,8 +214,12 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
 
   // CRUD Handlers
   const handleOpenCreate = () => {
+    setFormError('');
     setFormData({
       ...initialForm,
+      domain: domainOptions[0] || DEFAULT_DOMAINS[0],
+      courseId: '',
+      courseTitle: '',
       image: '',
       password: `Trainer@${Math.floor(1000 + Math.random() * 9000)}`
     });
@@ -194,14 +228,17 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
   };
 
   const handleOpenEdit = (trainer) => {
+    setFormError('');
     setActiveTrainer(trainer);
     setFormData({
       name: trainer.name || '',
       email: trainer.email || '',
       image: trainer.image || trainer.avatar || '',
       password: trainer.password || '',
-      phone: trainer.phone || '',
-      domain: trainer.domain || DEFAULT_DOMAINS[0],
+      phone: onlyDigits(trainer.phone || '', 10),
+      domain: trainer.domain || domainOptions[0] || DEFAULT_DOMAINS[0],
+      courseId: trainer.courseId || '',
+      courseTitle: trainer.courseTitle || '',
       role: trainer.role || `${trainer.domain || 'Domain'} Lead Trainer`,
       dob: trainer.dob || '15 August 1990',
       address: trainer.address || 'Plot 42, Tech City Heights, Hyderabad, Telangana - 500081',
@@ -227,20 +264,31 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    const validationError = validateTrainerForm(formData);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    setFormError('');
     setIsSubmitting(true);
     try {
-      const res = await createTrainer(formData);
+      const payload = {
+        ...formData,
+        email: formData.email.trim(),
+        phone: onlyDigits(formData.phone, 10)
+      };
+      const res = await createTrainer(payload);
       if (res?.success) {
         setIsCreateModalOpen(false);
         setToastMessage(`Trainer ${formData.name} added successfully!`);
         if (onRefresh) onRefresh();
         setTimeout(() => setToastMessage(null), 4000);
       } else {
-        alert(res?.message || 'Failed to create trainer');
+        setFormError(res?.message || 'Failed to create trainer');
       }
     } catch (err) {
       console.error(err);
-      alert('Error creating trainer');
+      setFormError('Error creating trainer');
     } finally {
       setIsSubmitting(false);
     }
@@ -249,20 +297,31 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!activeTrainer) return;
+    const validationError = validateTrainerForm(formData);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    setFormError('');
     setIsSubmitting(true);
     try {
-      const res = await updateTrainer(activeTrainer.id, formData);
+      const payload = {
+        ...formData,
+        email: formData.email.trim(),
+        phone: onlyDigits(formData.phone, 10)
+      };
+      const res = await updateTrainer(activeTrainer.id, payload);
       if (res?.success) {
         setIsEditModalOpen(false);
         setToastMessage(`Trainer ${formData.name} updated successfully!`);
         if (onRefresh) onRefresh();
         setTimeout(() => setToastMessage(null), 4000);
       } else {
-        alert(res?.message || 'Failed to update trainer');
+        setFormError(res?.message || 'Failed to update trainer');
       }
     } catch (err) {
       console.error(err);
-      alert('Error updating trainer');
+      setFormError('Error updating trainer');
     } finally {
       setIsSubmitting(false);
     }
@@ -758,6 +817,11 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
             </div>
 
             <form onSubmit={handleCreateSubmit} className="space-y-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                  {formError}
+                </div>
+              )}
               {/* Insert Image Section */}
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3">
                 <div className="flex items-center justify-between">
@@ -845,13 +909,15 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Phone Number</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Phone Number (10 Digits)</label>
                   <input
                     type="text"
-                    placeholder="+91 98765 43210"
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="9876543210"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    onChange={(e) => setFormData({ ...formData, phone: onlyDigits(e.target.value, 10) })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
 
@@ -862,11 +928,35 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
                     onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
-                    {DEFAULT_DOMAINS.map(d => (
+                    {domainOptions.map(d => (
                       <option key={d} value={d}>{d}</option>
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Assigned Course (Super Admin Courses)</label>
+                <select
+                  value={formData.courseId}
+                  onChange={(e) => {
+                    const selected = (courses || []).find(c => c.id === e.target.value);
+                    setFormData({
+                      ...formData,
+                      courseId: e.target.value,
+                      courseTitle: selected?.title || '',
+                      domain: selected ? (selected.category || selected.title) : formData.domain
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="">-- Optional: Link to a Super Admin Course --</option>
+                  {(courses || []).map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.title} ({c.code}) — {c.isInternship ? 'Internship' : 'Certification'}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Password */}
@@ -1049,6 +1139,11 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
             </div>
 
             <form onSubmit={handleEditSubmit} className="space-y-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                  {formError}
+                </div>
+              )}
               {/* Insert / Update Image Section */}
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3">
                 <div className="flex items-center justify-between">
@@ -1166,27 +1261,53 @@ export default function TrainersTab({ trainers = [], onRefresh }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Phone Number</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Phone Number (10 Digits)</label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    onChange={(e) => setFormData({ ...formData, phone: onlyDigits(e.target.value, 10) })}
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Domain / Specialization</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Domain / Specialization *</label>
                   <select
                     value={formData.domain}
                     onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
-                    {DEFAULT_DOMAINS.map(d => (
+                    {domainOptions.map(d => (
                       <option key={d} value={d}>{d}</option>
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Assigned Course (Super Admin Courses)</label>
+                <select
+                  value={formData.courseId}
+                  onChange={(e) => {
+                    const selected = (courses || []).find(c => c.id === e.target.value);
+                    setFormData({
+                      ...formData,
+                      courseId: e.target.value,
+                      courseTitle: selected?.title || '',
+                      domain: selected ? (selected.category || selected.title) : formData.domain
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                >
+                  <option value="">-- Optional: Link to a Super Admin Course --</option>
+                  {(courses || []).map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.title} ({c.code}) — {c.isInternship ? 'Internship' : 'Certification'}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
