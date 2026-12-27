@@ -246,14 +246,13 @@ export async function loadOrSeedFirestore(fallbackData) {
     ]);
 
     const base = fallbackData ? { ...fallbackData } : {};
-    const isFirstSeed = !superAdminDoc.exists;
     const mergedData = {
       ...base,
       ...(superAdminDoc.exists ? { superAdmin: superAdminDoc.data() } : {}),
-      admins: isFirstSeed && collegesSnap.empty ? base.admins || [] : collegesSnap.docs.map((d) => d.data()),
-      students: isFirstSeed && studentsSnap.empty ? base.students || [] : studentsSnap.docs.map((d) => d.data()),
-      courses: isFirstSeed && coursesSnap.empty ? base.courses || [] : coursesSnap.docs.map((d) => d.data()),
-      trainers: isFirstSeed && trainersSnap.empty ? base.trainers || [] : trainersSnap.docs.map((d) => d.data()),
+      admins: collegesSnap.docs.map((d) => d.data()),
+      students: studentsSnap.docs.map((d) => d.data()),
+      courses: coursesSnap.docs.map((d) => d.data()),
+      trainers: trainersSnap.docs.map((d) => d.data()),
       certifications: certificationsSnap.docs.map((d) => d.data()),
       liveSessions: liveSessionsSnap.docs.map((d) => d.data()),
       contactQueries: contactQueriesSnap.docs.map((d) => d.data()),
