@@ -9,6 +9,7 @@ import {
   CheckCircle2, 
   User,
   ArrowRight,
+  ArrowLeft,
   Video,
   Play,
   X,
@@ -39,6 +40,7 @@ export default function MyLearningTab({
 }) {
   const courses = enrolledCourses || [];
   const [selectedCourseId, setSelectedCourseId] = useState(null);
+  const [activeModule, setActiveModule] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [activeVideo, setActiveVideo] = useState(null);
@@ -139,6 +141,117 @@ export default function MyLearningTab({
         </div>
       )}
 
+      {activeModule ? (
+        /* ======================================================== */
+        /* FULL-BODY MODULE & RECORDED CLASSES VIEW                  */
+        /* ======================================================== */
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setActiveModule(null)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back to Course Modules
+              </button>
+              <div className="pt-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 font-mono">
+                  {activeCourse.title} • Module {activeModule.id}
+                </span>
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
+                  {activeModule.title}
+                </h2>
+              </div>
+              {activeModule.topics && activeModule.topics.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {activeModule.topics.map((topic, ti) => (
+                    <span key={ti} className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-medium">
+                      {topic}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 self-start sm:self-center shrink-0">
+              {recordedVideos.length} Recorded {recordedVideos.length === 1 ? 'Class' : 'Classes'}
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <Video className="w-5 h-5 text-blue-600" />
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Recorded Classes</h3>
+                <p className="text-xs text-slate-500">Click any recorded class card to watch (streaming only)</p>
+              </div>
+            </div>
+
+            {recordedVideos.length === 0 ? (
+              <div className="p-10 rounded-2xl border border-slate-200 bg-slate-50 text-center">
+                <Video className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <p className="text-sm font-semibold text-slate-600">No recorded classes uploaded for this course yet.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {recordedVideos.map((vid, vIdx) => {
+                  const isWatched = completedVideoIds.includes(vid.id);
+                  return (
+                    <div key={vid.id} className="flex flex-col">
+                      <button
+                        type="button"
+                        onClick={() => setActiveVideo(vid)}
+                        className={`text-left p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between gap-3 h-full ${
+                          isWatched
+                            ? 'border-emerald-200 bg-emerald-50/20 hover:border-emerald-300 hover:shadow-md'
+                            : 'border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">
+                              Class {vIdx + 1}
+                            </span>
+                            <span className="w-8 h-8 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
+                              <Play className="w-3.5 h-3.5 ml-0.5" />
+                            </span>
+                          </div>
+                          <h5 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
+                            {vid.title}
+                          </h5>
+                          {vid.description && (
+                            <p className="text-xs text-slate-500 line-clamp-2">{vid.description}</p>
+                          )}
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="w-3 h-3" /> {vid.date || 'Recorded'}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" /> {vid.duration || '60 mins'}
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Tick mark below the video card when completed */}
+                      {isWatched && (
+                        <div className="mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <span>Completed</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* ======================================================== */}
       {/* 1. MY COURSES SECTION CARDS                              */}
       {/* ======================================================== */}
@@ -243,160 +356,7 @@ export default function MyLearningTab({
             );
           })}
         </div>
-
-        {/* Recorded Classes Section inside Course Modules */}
-        <div className="pt-6 border-t border-slate-100 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Video className="w-5 h-5 text-blue-600" />
-              <div>
-                <h4 className="text-base font-bold text-slate-900">Recorded Classes</h4>
-                <p className="text-xs text-slate-500">Click any recorded class card to watch (streaming only)</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              {recordedVideos.length} {recordedVideos.length === 1 ? 'Class' : 'Classes'}
-            </span>
-          </div>
-
-          {recordedVideos.length === 0 ? (
-            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 text-center">
-              <Video className="w-7 h-7 text-slate-300 mx-auto mb-1.5" />
-              <p className="text-xs font-semibold text-slate-600">No recorded classes uploaded for this course yet.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recordedVideos.map((vid, vIdx) => {
-                const isWatched = completedVideoIds.includes(vid.id);
-                return (
-                  <div key={vid.id} className="flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => setActiveVideo(vid)}
-                      className={`text-left p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between gap-3 h-full ${
-                        isWatched
-                          ? 'border-emerald-200 bg-emerald-50/20 hover:border-emerald-300 hover:shadow-md'
-                          : 'border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">
-                            Class {vIdx + 1}
-                          </span>
-                          <span className="w-8 h-8 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
-                            <Play className="w-3.5 h-3.5 ml-0.5" />
-                          </span>
-                        </div>
-                        <h5 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
-                          {vid.title}
-                        </h5>
-                        {vid.description && (
-                          <p className="text-xs text-slate-500 line-clamp-2">{vid.description}</p>
-                        )}
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> {vid.date || 'Recorded'}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {vid.duration || '60 mins'}
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Tick mark below the video card when completed */}
-                    {isWatched && (
-                      <div className="mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>Completed</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
-
-      {/* Watch-Only Recorded Video Player Modal (No Download) */}
-      {activeVideo && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <div className="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <div className="min-w-0">
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base truncate">{activeVideo.title}</h3>
-                <p className="text-[11px] text-slate-500">Watch-only mode • Downloading is disabled</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveVideo(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {getYouTubeEmbedUrl(activeVideo.videoUrl) ? (
-              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
-                <iframe
-                  src={getYouTubeEmbedUrl(activeVideo.videoUrl)}
-                  title={activeVideo.title}
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : getDriveEmbedUrl(activeVideo.videoUrl) ? (
-              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black">
-                <iframe
-                  src={getDriveEmbedUrl(activeVideo.videoUrl)}
-                  title={activeVideo.title}
-                  className="w-full h-full"
-                  sandbox="allow-scripts allow-same-origin allow-presentation"
-                  allow="autoplay"
-                />
-              </div>
-            ) : (
-              <video
-                src={activeVideo.videoUrl}
-                controls
-                autoPlay
-                controlsList="nodownload noplaybackrate"
-                disablePictureInPicture
-                onContextMenu={(e) => e.preventDefault()}
-                onEnded={() => handleVideoCompleted(activeVideo)}
-                className="w-full rounded-xl bg-black max-h-[70vh]"
-              />
-            )}
-
-            <div className="flex items-center justify-between text-xs pt-1">
-              {completedVideoIds.includes(activeVideo.id) ? (
-                <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Video Completed
-                </span>
-              ) : (
-                <span className="text-slate-500">
-                  Watch until the end to mark this class as completed.
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setActiveVideo(null)}
-                className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ======================================================== */}
       {/* 2. COURSE MODULES                                        */}
@@ -420,10 +380,11 @@ export default function MyLearningTab({
             return (
               <div
                 key={mod.id}
-                className={`p-4 sm:p-5 rounded-2xl border transition-all ${
+                onClick={() => setActiveModule(mod)}
+                className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer group ${
                   isCompleted
-                    ? 'border-emerald-200 bg-emerald-50/20'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-emerald-200 bg-emerald-50/20 hover:border-emerald-300 hover:shadow-md'
+                    : 'border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -476,88 +437,50 @@ export default function MyLearningTab({
                       )}
                     </div>
                   </div>
+
+                  <div className="sm:self-center shrink-0">
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 group-hover:bg-blue-600 text-blue-700 group-hover:text-white text-xs font-bold transition-colors">
+                      <Video className="w-3.5 h-3.5" />
+                      Recorded Classes
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
-
-        {/* Recorded Classes Section inside Course Modules */}
-        <div className="pt-6 border-t border-slate-100 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Video className="w-5 h-5 text-blue-600" />
-              <div>
-                <h4 className="text-base font-bold text-slate-900">Recorded Classes</h4>
-                <p className="text-xs text-slate-500">Click any recorded class card to watch (streaming only)</p>
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              {recordedVideos.length} {recordedVideos.length === 1 ? 'Class' : 'Classes'}
-            </span>
-          </div>
-
-          {recordedVideos.length === 0 ? (
-            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 text-center">
-              <Video className="w-7 h-7 text-slate-300 mx-auto mb-1.5" />
-              <p className="text-xs font-semibold text-slate-600">No recorded classes uploaded for this course yet.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recordedVideos.map((vid, vIdx) => {
-                const isWatched = completedVideoIds.includes(vid.id);
-                return (
-                  <div key={vid.id} className="flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => setActiveVideo(vid)}
-                      className={`text-left p-4 rounded-2xl border transition-all cursor-pointer group flex flex-col justify-between gap-3 h-full ${
-                        isWatched
-                          ? 'border-emerald-200 bg-emerald-50/20 hover:border-emerald-300 hover:shadow-md'
-                          : 'border-slate-200 bg-white hover:border-blue-300 hover:shadow-md'
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">
-                            Class {vIdx + 1}
-                          </span>
-                          <span className="w-8 h-8 rounded-full bg-blue-600 group-hover:bg-blue-700 text-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105">
-                            <Play className="w-3.5 h-3.5 ml-0.5" />
-                          </span>
-                        </div>
-                        <h5 className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
-                          {vid.title}
-                        </h5>
-                        {vid.description && (
-                          <p className="text-xs text-slate-500 line-clamp-2">{vid.description}</p>
-                        )}
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> {vid.date || 'Recorded'}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {vid.duration || '60 mins'}
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Tick mark below the video card when completed */}
-                    {isWatched && (
-                      <div className="mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>Completed</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
+
+      {/* ======================================================== */}
+      {/* 3. EXPLORE COURSES BUTTON AT THE END                      */}
+      {/* ======================================================== */}
+      <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 rounded-2xl border border-blue-100 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xs">
+        <div className="flex items-center gap-4 text-center sm:text-left">
+          <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20 mx-auto sm:mx-0">
+            <Compass className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+              Ready to Expand Your Technical Skills?
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Explore cutting-edge industry internships, cloud, full-stack, and AI certification programs.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={onExploreMore}
+          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-blue-500/25 transition-all hover:scale-[1.02] cursor-pointer shrink-0"
+        >
+          <Compass className="w-4 h-4" />
+          <span>Explore More Courses</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+      </>
+      )}
 
       {/* Watch-Only Recorded Video Player Modal (No Download) */}
       {activeVideo && (
@@ -635,34 +558,6 @@ export default function MyLearningTab({
           </div>
         </div>
       )}
-
-      {/* ======================================================== */}
-      {/* 3. EXPLORE COURSES BUTTON AT THE END                      */}
-      {/* ======================================================== */}
-      <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 rounded-2xl border border-blue-100 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xs">
-        <div className="flex items-center gap-4 text-center sm:text-left">
-          <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20 mx-auto sm:mx-0">
-            <Compass className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              Ready to Expand Your Technical Skills?
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Explore cutting-edge industry internships, cloud, full-stack, and AI certification programs.
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={onExploreMore}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-blue-500/25 transition-all hover:scale-[1.02] cursor-pointer shrink-0"
-        >
-          <Compass className="w-4 h-4" />
-          <span>Explore More Courses</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
     </div>
   );
 }
