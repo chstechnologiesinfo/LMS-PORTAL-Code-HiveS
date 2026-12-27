@@ -2129,20 +2129,47 @@ app.post('/api/trainer/:id/videos', (req, res) => {
   const trainer = (db.trainers || []).find(t => t.id === req.params.id);
   if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
 
-  const { title, courseId, courseTitle, videoUrl, date, duration, description } = req.body;
-  if (!title || !videoUrl) {
-    return res.status(400).json({ success: false, message: 'Video title and video URL are required' });
+  const { title, courseId, courseTitle, videoUrl, videoData, fileName, date, duration, description } = req.body;
+  if (!title || (!videoUrl && !videoData)) {
+    return res.status(400).json({ success: false, message: 'Video title and either a Video URL or Video File are required' });
+  }
+
+  const videoId = `vid-${Date.now()}`;
+  let resolvedVideoUrl = String(videoUrl || '').trim();
+  let storedFileName = null;
+
+  if (typeof videoData === 'string' && videoData.startsWith('data:video/')) {
+    if (videoData.length <= 900000) {
+      // Fits directly inside Firestore document (< 1 MB)
+      resolvedVideoUrl = videoData;
+    } else {
+      const match = videoData.match(/^data:video\/([a-zA-Z0-9.+-]+);base64,(.+)$/);
+      if (!match) {
+        return res.status(400).json({ success: false, message: 'Invalid video file format' });
+      }
+      const ext = match[1].replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'mp4';
+      const videosDir = path.join(__dirname, 'uploads', 'videos');
+      fs.mkdirSync(videosDir, { recursive: true });
+      storedFileName = `${videoId}.${ext}`;
+      fs.writeFileSync(path.join(videosDir, storedFileName), Buffer.from(match[2], 'base64'));
+      const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+      const host = req.get('host');
+      resolvedVideoUrl = `${proto}://${host}/uploads/videos/${storedFileName}`;
+    }
   }
 
   const course = (db.courses || []).find(c => c.id === courseId);
   const newVideo = {
-    id: `vid-${Date.now()}`,
+    id: videoId,
     trainerId: trainer.id,
     trainerName: trainer.name,
     courseId: courseId || null,
     courseTitle: courseTitle || (course ? course.title : trainer.domain || 'Live Session Recording'),
     title: String(title).trim(),
-    videoUrl: String(videoUrl).trim(),
+    videoUrl: resolvedVideoUrl,
+    fileName: fileName || null,
+    storedFileName,
+    isUploadedFile: Boolean(videoData),
     date: date || new Date().toISOString().split('T')[0],
     duration: duration || '60 mins',
     description: (description || '').trim(),
@@ -2157,11 +2184,17 @@ app.post('/api/trainer/:id/videos', (req, res) => {
 
 app.delete('/api/trainer/videos/:videoId', (req, res) => {
   const db = readData();
-  const prevLen = (db.trainerVideos || []).length;
-  db.trainerVideos = (db.trainerVideos || []).filter(v => v.id !== req.params.videoId);
-  if (db.trainerVideos.length === prevLen) {
+  const target = (db.trainerVideos || []).find(v => v.id === req.params.videoId);
+  if (!target) {
     return res.status(404).json({ success: false, message: 'Recorded video not found' });
   }
+  if (target.storedFileName) {
+    const filePath = path.join(__dirname, 'uploads', 'videos', target.storedFileName);
+    if (fs.existsSync(filePath)) {
+      try { fs.unlinkSync(filePath); } catch {}
+    }
+  }
+  db.trainerVideos = (db.trainerVideos || []).filter(v => v.id !== req.params.videoId);
   writeData(db);
   res.json({ success: true, message: 'Recorded video removed' });
 });

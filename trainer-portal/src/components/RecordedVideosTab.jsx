@@ -1,21 +1,66 @@
-import React, { useState } from 'react';
-import { Video, PlusCircle, Trash2, ExternalLink, Calendar, Clock } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Video, PlusCircle, Trash2, ExternalLink, Calendar, Clock, Upload, X, Play } from 'lucide-react';
 import { addTrainerVideo, deleteTrainerVideo } from '../utils/api';
+
+const MAX_VIDEO_BYTES = 12 * 1024 * 1024; // 12 MB (fits within 15 MB JSON limit)
 
 export default function RecordedVideosTab({ trainer, assignedCourses = [], videos = [], onRefresh }) {
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [videoFile, setVideoFile] = useState(null); // { name, size, dataUrl }
+  const [isDragging, setIsDragging] = useState(false);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [duration, setDuration] = useState('60 mins');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [previewVideo, setPreviewVideo] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const handleFilePicked = (file) => {
+    if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      setFeedback({ type: 'error', text: 'Please drop or select a valid video file (MP4, WebM, MOV, etc.).' });
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setFeedback({ type: 'error', text: 'Video file must be under 12 MB. For larger recordings, paste a YouTube / Google Drive URL.' });
+      return;
+    }
+    setFeedback(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setVideoFile({
+        name: file.name,
+        size: file.size,
+        dataUrl: reader.result
+      });
+      if (!title.trim()) {
+        setTitle(file.name.replace(/\.[^/.]+$/, ''));
+      }
+    };
+    reader.onerror = () => {
+      setFeedback({ type: 'error', text: 'Could not read that video file.' });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    handleFilePicked(file);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !videoUrl.trim()) return;
+    if (!title.trim()) return;
+    if (!videoUrl.trim() && !videoFile?.dataUrl) {
+      setFeedback({ type: 'error', text: 'Please enter a Recorded Video URL or drop a video file.' });
+      return;
+    }
     setSubmitting(true);
     setFeedback(null);
 
@@ -26,6 +71,8 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
         courseId: courseId || null,
         courseTitle: selectedCourse?.title || trainer?.domain || 'Live Session Recording',
         videoUrl: videoUrl.trim(),
+        videoData: videoFile?.dataUrl || null,
+        fileName: videoFile?.name || null,
         date,
         duration: duration.trim() || '60 mins',
         description: description.trim()
@@ -35,7 +82,9 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
         setTitle('');
         setCourseId('');
         setVideoUrl('');
+        setVideoFile(null);
         setDescription('');
+        if (fileInputRef.current) fileInputRef.current.value = '';
         setFeedback({ type: 'success', text: 'Live recorded video saved to database successfully.' });
         await onRefresh?.();
       } else {
@@ -62,6 +111,10 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
     }
   };
 
+  const isPlayableDirectVideo = (url) =>
+    typeof url === 'string' &&
+    (url.startsWith('data:video/') || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url) || url.includes('/uploads/videos/'));
+
   return (
     <div className="space-y-6">
       {/* Insert Live Recorded Video Form */}
@@ -72,7 +125,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-900">Insert Live Recorded Video</h1>
-            <p className="text-xs text-slate-500">Save recorded session links directly into the CHS database</p>
+            <p className="text-xs text-slate-500">Paste a video URL or drop a video file directly into the CHS database</p>
           </div>
         </div>
 
@@ -90,15 +143,72 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">Recorded Video URL (YouTube / Drive / MP4) *</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Recorded Video URL (YouTube / Drive / MP4)</label>
             <input
               type="url"
-              required
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+              disabled={Boolean(videoFile)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-slate-50 disabled:text-slate-400"
             />
+          </div>
+
+          {/* Drag & Drop Video File Zone */}
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-slate-700 mb-1">Or Drop Video File Here (Max 12 MB)</label>
+            <div
+              onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              onClick={() => !videoFile && fileInputRef.current?.click()}
+              className={`rounded-2xl border-2 border-dashed p-5 text-center transition-all cursor-pointer ${
+                isDragging
+                  ? 'border-purple-500 bg-purple-50'
+                  : videoFile
+                  ? 'border-emerald-300 bg-emerald-50/50 cursor-default'
+                  : 'border-slate-300 hover:border-purple-400 bg-slate-50/60'
+              }`}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="video/*"
+                className="hidden"
+                onChange={(e) => handleFilePicked(e.target.files?.[0])}
+              />
+              {videoFile ? (
+                <div className="flex items-center justify-between gap-3 text-left">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Video className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate">{videoFile.name}</p>
+                      <p className="text-[11px] text-slate-500">{(videoFile.size / (1024 * 1024)).toFixed(2)} MB • Ready to save to DB</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setVideoFile(null);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                    title="Remove video file"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <Upload className="w-7 h-7 text-purple-500 mx-auto" />
+                  <p className="text-xs font-bold text-slate-700">Drop your recorded video file here, or click to browse</p>
+                  <p className="text-[11px] text-slate-400">Supports MP4, WebM, MOV up to 12 MB</p>
+                </div>
+              )}
+            </div>
           </div>
 
           <div>
@@ -205,21 +315,37 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
                     <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
                       <Clock className="w-3 h-3" /> {vid.duration}
                     </span>
+                    {vid.fileName && (
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                        {vid.fileName}
+                      </span>
+                    )}
                   </div>
                   <h3 className="font-bold text-slate-900 text-sm">{vid.title}</h3>
                   {vid.description && <p className="text-xs text-slate-600">{vid.description}</p>}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={vid.videoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Watch
-                  </a>
+                  {isPlayableDirectVideo(vid.videoUrl) ? (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewVideo(vid)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      Play
+                    </button>
+                  ) : (
+                    <a
+                      href={vid.videoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Watch
+                    </a>
+                  )}
                   <button
                     type="button"
                     disabled={deletingId === vid.id}
@@ -235,6 +361,30 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
           </div>
         )}
       </div>
+
+      {/* Inline Video Player Modal */}
+      {previewVideo && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-bold text-slate-900 text-sm sm:text-base truncate">{previewVideo.title}</h3>
+              <button
+                type="button"
+                onClick={() => setPreviewVideo(null)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <video
+              src={previewVideo.videoUrl}
+              controls
+              autoPlay
+              className="w-full rounded-xl bg-black max-h-[70vh]"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
