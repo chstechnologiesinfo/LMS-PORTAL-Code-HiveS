@@ -392,3 +392,39 @@ export async function sendCertificateEmail({
 
   return deliverEmail({ to: studentEmail, subject, text, html, attachments });
 }
+
+export async function sendSuperAdminOtpEmail({ to, name, otp }) {
+  const displayName = name || 'Super Admin';
+  const subject = `Code : HiveS — Super Admin Password Reset OTP: ${otp}`;
+  const text = [
+    `Hello ${displayName},`,
+    '',
+    `Your one-time password (OTP) to reset your Code : HiveS Super Admin password is: ${otp}`,
+    '',
+    'This OTP is valid for 10 minutes. If you did not request a password reset, please ignore this email.',
+    '',
+    'Regards,',
+    'CHS Technologies Security',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; background: #ffffff;">
+      <div style="background: #e31317; padding: 20px 24px; color: #ffffff;">
+        <h2 style="margin: 0; font-size: 18px;">Code : HiveS — Super Admin OTP</h2>
+        <p style="margin: 4px 0 0; font-size: 12px; opacity: 0.9;">Password Reset Verification</p>
+      </div>
+      <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${displayName}</strong>,</p>
+        <p>Use the following 6-digit OTP to reset your Super Admin password:</p>
+        <div style="margin: 20px 0; padding: 16px; text-align: center; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px;">
+          <span style="font-family: monospace; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #b90e12;">${otp}</span>
+        </div>
+        <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
+          This code expires in <strong>10 minutes</strong>. If you did not request this, you can safely ignore this email.
+        </p>
+      </div>
+    </div>
+  `;
+
+  return deliverEmail({ to, subject, text, html });
+}

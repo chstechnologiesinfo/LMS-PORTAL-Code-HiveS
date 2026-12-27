@@ -3,7 +3,7 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail, sendCertificateEmail } from './mailer.js';
+import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail, sendCertificateEmail, sendSuperAdminOtpEmail } from './mailer.js';
 import {
   getFirestoreStatus,
   loadOrSeedFirestore,
@@ -668,6 +668,81 @@ app.put('/api/superadmin/password', (req, res) => {
   db.superAdmin.password = newPassword;
   writeData(db);
   res.json({ success: true, message: 'Password updated successfully' });
+});
+
+app.post('/api/superadmin/forgot-password', async (req, res) => {
+  const db = readData();
+  const requestedEmail = (req.body?.email || '').trim().toLowerCase();
+  const adminEmail = (db.superAdmin?.email || '').trim();
+
+  if (!adminEmail) {
+    return res.status(404).json({ success: false, message: 'Super Admin email is not configured.' });
+  }
+
+  if (requestedEmail && requestedEmail !== adminEmail.toLowerCase()) {
+    return res.status(404).json({ success: false, message: 'No Super Admin account matches that email address.' });
+  }
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  db.superAdminOtp = {
+    code: otp,
+    email: adminEmail,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+    createdAt: new Date().toISOString(),
+  };
+  writeData(db);
+
+  const emailResult = await sendSuperAdminOtpEmail({
+    to: adminEmail,
+    name: db.superAdmin?.name,
+    otp,
+  });
+
+  if (!emailResult.sent) {
+    return res.status(500).json({
+      success: false,
+      message: `Could not send OTP email (${emailResult.reason || 'Email transport error'}).`,
+    });
+  }
+
+  return res.json({
+    success: true,
+    message: `OTP sent to ${adminEmail}. Please check your inbox.`,
+  });
+});
+
+app.post('/api/superadmin/reset-password', (req, res) => {
+  const db = readData();
+  const otp = String(req.body?.otp || '').trim();
+  const newPassword = String(req.body?.newPassword || '').trim();
+  const otpRecord = db.superAdminOtp;
+
+  if (!otpRecord || !otpRecord.code) {
+    return res.status(400).json({ success: false, message: 'No active OTP found. Please request a new OTP.' });
+  }
+
+  if (Date.now() > Number(otpRecord.expiresAt)) {
+    db.superAdminOtp = null;
+    writeData(db);
+    return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new OTP.' });
+  }
+
+  if (otp !== String(otpRecord.code)) {
+    return res.status(400).json({ success: false, message: 'Invalid OTP. Please check your email and try again.' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+  }
+
+  db.superAdmin.password = newPassword;
+  db.superAdminOtp = null;
+  writeData(db);
+
+  return res.json({
+    success: true,
+    message: 'Password reset successfully. You can now sign in with your new password.',
+  });
 });
 
 // ==========================================

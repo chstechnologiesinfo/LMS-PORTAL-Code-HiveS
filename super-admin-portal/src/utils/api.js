@@ -13,6 +13,24 @@ export async function loginSuperAdmin(email, password) {
   return res.json();
 }
 
+export async function requestSuperAdminOtp(email) {
+  const res = await fetch(`${API_BASE}/superadmin/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: (email || '').trim() })
+  });
+  return res.json();
+}
+
+export async function resetSuperAdminPassword(otp, newPassword) {
+  const res = await fetch(`${API_BASE}/superadmin/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ otp: otp.trim(), newPassword })
+  });
+  return res.json();
+}
+
 export async function fetchHealth() {
   try {
     const res = await fetch(`${API_BASE}/health`);
