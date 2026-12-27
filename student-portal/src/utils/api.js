@@ -68,6 +68,15 @@ export async function completeModule(studentId, courseId, moduleId) {
   return res.json();
 }
 
+export async function markRecordedVideoComplete(studentId, videoId, courseId) {
+  const res = await fetch(`${API_BASE}/student/videos/${videoId}/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ studentId, courseId })
+  });
+  return res.json();
+}
+
 export async function getAllCourses() {
   const res = await fetch(`${API_BASE}/courses`);
   return res.json();

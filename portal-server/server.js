@@ -1557,14 +1557,55 @@ app.get('/api/student/my-learning/:studentId', (req, res) => {
 
   const myCourses = (student.enrolledCourses || []).map(ec => {
     const fullCourse = db.courses.find(c => c.id === ec.courseId);
+    const courseId = fullCourse ? fullCourse.id : ec.courseId;
+    const courseTitle = (fullCourse?.title || ec.title || '').toLowerCase();
+    const recordedVideos = (db.trainerVideos || []).filter(v => {
+      if (v.courseId && v.courseId === courseId) return true;
+      if (v.courseTitle && courseTitle && v.courseTitle.toLowerCase() === courseTitle) return true;
+      if (!v.courseId && v.trainerId) {
+        const tr = (db.trainers || []).find(t => t.id === v.trainerId);
+        if (tr?.courseId === courseId) return true;
+        if (tr?.domain && courseTitle && tr.domain.toLowerCase() === courseTitle) return true;
+      }
+      return false;
+    });
     return {
       ...fullCourse,
       ...ec,
-      id: fullCourse ? fullCourse.id : ec.courseId
+      id: courseId,
+      recordedVideos,
+      completedVideos: Array.from(new Set([...(ec.completedVideos || []), ...(student.completedVideos || [])]))
     };
   });
 
   res.json(myCourses);
+});
+
+// Mark Recorded Video Completed
+app.post('/api/student/videos/:videoId/complete', (req, res) => {
+  const db = readData();
+  const { studentId, courseId } = req.body;
+  const student = (db.students || []).find(s => s.id === studentId);
+  if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+
+  const videoId = req.params.videoId;
+  if (!Array.isArray(student.completedVideos)) student.completedVideos = [];
+  if (!student.completedVideos.includes(videoId)) {
+    student.completedVideos.push(videoId);
+  }
+
+  if (courseId) {
+    const enrollment = (student.enrolledCourses || []).find(ec => ec.courseId === courseId);
+    if (enrollment) {
+      if (!Array.isArray(enrollment.completedVideos)) enrollment.completedVideos = [];
+      if (!enrollment.completedVideos.includes(videoId)) {
+        enrollment.completedVideos.push(videoId);
+      }
+    }
+  }
+
+  writeData(db);
+  res.json({ success: true, completedVideos: student.completedVideos });
 });
 
 // Mark Module Completed
