@@ -53,7 +53,7 @@ const DEFAULT_DOMAINS = [
 
 const onlyDigits = (val, maxLen = 10) => String(val || '').replace(/\D/g, '').slice(0, maxLen);
 
-const validateTrainerForm = (data) => {
+const validateTrainerForm = (data, hasCourses = true) => {
   if (!data.name?.trim() || data.name.trim().length < 2) {
     return 'Trainer full name must be at least 2 characters.';
   }
@@ -65,8 +65,8 @@ const validateTrainerForm = (data) => {
   if (phoneDigits && !/^\d{10}$/.test(phoneDigits)) {
     return 'Phone number must be exactly 10 numeric digits.';
   }
-  if (!data.domain?.trim()) {
-    return 'Please select a domain / specialization.';
+  if (hasCourses && !data.courseId) {
+    return 'Please select an Initial Track Enrollment.';
   }
   return '';
 };
@@ -215,11 +215,12 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
   // CRUD Handlers
   const handleOpenCreate = () => {
     setFormError('');
+    const firstCourse = (courses || [])[0];
     setFormData({
       ...initialForm,
-      domain: domainOptions[0] || DEFAULT_DOMAINS[0],
-      courseId: '',
-      courseTitle: '',
+      domain: firstCourse?.title || '',
+      courseId: firstCourse?.id || '',
+      courseTitle: firstCourse?.title || '',
       image: '',
       password: `Trainer@${Math.floor(1000 + Math.random() * 9000)}`
     });
@@ -264,7 +265,7 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    const validationError = validateTrainerForm(formData);
+    const validationError = validateTrainerForm(formData, (courses || []).length > 0);
     if (validationError) {
       setFormError(validationError);
       return;
@@ -297,7 +298,7 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!activeTrainer) return;
-    const validationError = validateTrainerForm(formData);
+    const validationError = validateTrainerForm(formData, (courses || []).length > 0);
     if (validationError) {
       setFormError(validationError);
       return;
@@ -922,41 +923,29 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Domain / Specialization *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Initial Track Enrollment *</label>
                   <select
-                    value={formData.domain}
-                    onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
+                    required={(courses || []).length > 0}
+                    value={formData.courseId}
+                    onChange={(e) => {
+                      const selected = (courses || []).find(c => c.id === e.target.value);
+                      setFormData({
+                        ...formData,
+                        courseId: e.target.value,
+                        courseTitle: selected?.title || '',
+                        domain: selected?.title || ''
+                      });
+                    }}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
-                    {domainOptions.map(d => (
-                      <option key={d} value={d}>{d}</option>
+                    <option value="">-- Select Initial Track --</option>
+                    {(courses || []).map(c => (
+                      <option key={c.id} value={c.id}>
+                        {c.title} ({c.code}) — {c.isInternship ? 'Internship' : 'Certification'}
+                      </option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Assigned Course (Super Admin Courses)</label>
-                <select
-                  value={formData.courseId}
-                  onChange={(e) => {
-                    const selected = (courses || []).find(c => c.id === e.target.value);
-                    setFormData({
-                      ...formData,
-                      courseId: e.target.value,
-                      courseTitle: selected?.title || '',
-                      domain: selected ? (selected.category || selected.title) : formData.domain
-                    });
-                  }}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                >
-                  <option value="">-- Optional: Link to a Super Admin Course --</option>
-                  {(courses || []).map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.title} ({c.code}) — {c.isInternship ? 'Internship' : 'Certification'}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               {/* Password */}
@@ -1273,41 +1262,29 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Domain / Specialization *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Initial Track Enrollment *</label>
                   <select
-                    value={formData.domain}
-                    onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
+                    required={(courses || []).length > 0}
+                    value={formData.courseId}
+                    onChange={(e) => {
+                      const selected = (courses || []).find(c => c.id === e.target.value);
+                      setFormData({
+                        ...formData,
+                        courseId: e.target.value,
+                        courseTitle: selected?.title || '',
+                        domain: selected?.title || ''
+                      });
+                    }}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   >
-                    {domainOptions.map(d => (
-                      <option key={d} value={d}>{d}</option>
+                    <option value="">-- Select Initial Track --</option>
+                    {(courses || []).map(c => (
+                      <option key={c.id} value={c.id}>
+                        {c.title} ({c.code}) — {c.isInternship ? 'Internship' : 'Certification'}
+                      </option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Assigned Course (Super Admin Courses)</label>
-                <select
-                  value={formData.courseId}
-                  onChange={(e) => {
-                    const selected = (courses || []).find(c => c.id === e.target.value);
-                    setFormData({
-                      ...formData,
-                      courseId: e.target.value,
-                      courseTitle: selected?.title || '',
-                      domain: selected ? (selected.category || selected.title) : formData.domain
-                    });
-                  }}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                >
-                  <option value="">-- Optional: Link to a Super Admin Course --</option>
-                  {(courses || []).map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.title} ({c.code}) — {c.isInternship ? 'Internship' : 'Certification'}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div>
