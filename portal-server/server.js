@@ -687,7 +687,7 @@ app.post('/api/superadmin/forgot-password', async (req, res) => {
   db.superAdminOtp = {
     code: otp,
     email: adminEmail,
-    expiresAt: Date.now() + 10 * 60 * 1000,
+    expiresAt: Date.now() + 5 * 60 * 1000,
     createdAt: new Date().toISOString(),
   };
   writeData(db);
@@ -764,7 +764,7 @@ async function handleUserForgotPassword(req, res, { findUser, roleLabel }) {
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   user.resetOtp = {
     code: otp,
-    expiresAt: Date.now() + 10 * 60 * 1000,
+    expiresAt: Date.now() + 5 * 60 * 1000,
     createdAt: new Date().toISOString(),
   };
   writeData(db);

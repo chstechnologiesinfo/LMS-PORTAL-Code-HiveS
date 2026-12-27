@@ -401,7 +401,7 @@ export async function sendPasswordResetOtpEmail({ to, name, roleLabel = 'Portal'
     '',
     `Your one-time password (OTP) to reset your Code : HiveS ${roleLabel} password is: ${otp}`,
     '',
-    'This OTP is valid for 10 minutes. If you did not request a password reset, please ignore this email.',
+    'This OTP is valid for 5 minutes. If you did not request a password reset, please ignore this email.',
     '',
     'Regards,',
     'CHS Technologies Security',
@@ -420,7 +420,7 @@ export async function sendPasswordResetOtpEmail({ to, name, roleLabel = 'Portal'
           <span style="font-family: monospace; font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #b90e12;">${otp}</span>
         </div>
         <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
-          This code expires in <strong>10 minutes</strong>. If you did not request this, you can safely ignore this email.
+          This code expires in <strong>5 minutes</strong>. If you did not request this, you can safely ignore this email.
         </p>
       </div>
     </div>
