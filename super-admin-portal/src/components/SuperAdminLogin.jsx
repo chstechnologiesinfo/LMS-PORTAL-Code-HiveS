@@ -148,7 +148,6 @@ export default function SuperAdminLogin({ onLoginSuccess, emailInputRef }) {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                placeholder="chstechnologiesinfo@gmail.com"
               />
             </div>
 
@@ -178,7 +177,6 @@ export default function SuperAdminLogin({ onLoginSuccess, emailInputRef }) {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                  placeholder="Enter Super Admin password"
                 />
                 <button
                   type="button"
@@ -215,7 +213,6 @@ export default function SuperAdminLogin({ onLoginSuccess, emailInputRef }) {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                placeholder="chstechnologiesinfo@gmail.com"
               />
             </div>
 
@@ -258,7 +255,6 @@ export default function SuperAdminLogin({ onLoginSuccess, emailInputRef }) {
                 value={otp}
                 onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono tracking-widest text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                placeholder="123456"
               />
             </div>
 
@@ -274,7 +270,6 @@ export default function SuperAdminLogin({ onLoginSuccess, emailInputRef }) {
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                  placeholder="Minimum 6 characters"
                 />
                 <button
                   type="button"
@@ -299,7 +294,6 @@ export default function SuperAdminLogin({ onLoginSuccess, emailInputRef }) {
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                  placeholder="Re-enter new password"
                 />
                 <button
                   type="button"

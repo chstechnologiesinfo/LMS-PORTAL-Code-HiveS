@@ -64,7 +64,6 @@ export default function TrainerLogin({ onLoginSuccess, loginInputRef }) {
               value={loginId}
               onChange={(event) => setLoginId(event.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-              placeholder="trainer@chstech.org or trn-..."
             />
           </div>
 
@@ -81,7 +80,6 @@ export default function TrainerLogin({ onLoginSuccess, loginInputRef }) {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                placeholder="Enter password from Super Admin"
               />
               <button
                 type="button"

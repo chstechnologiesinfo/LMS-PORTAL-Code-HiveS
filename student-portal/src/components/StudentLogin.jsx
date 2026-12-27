@@ -65,7 +65,6 @@ export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              placeholder="you@example.com"
             />
           </div>
           <div>
@@ -81,7 +80,6 @@ export default function StudentLogin({ onLoginSuccess, emailInputRef }) {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-10 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                placeholder="Enter your password"
               />
               <button
                 type="button"
