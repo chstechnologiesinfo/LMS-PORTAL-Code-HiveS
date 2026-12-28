@@ -2271,6 +2271,11 @@ app.delete('/api/trainer/videos/:videoId', (req, res) => {
   res.json({ success: true, message: 'Recorded video removed' });
 });
 
+app.get('/api/superadmin/trainer-videos', (req, res) => {
+  const db = readData();
+  res.json(db.trainerVideos || []);
+});
+
 // ==========================================
 // SUPER ADMIN - TRAINER MESSAGES MANAGEMENT
 // ==========================================

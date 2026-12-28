@@ -38,9 +38,12 @@ import {
   Send,
   Upload,
   Camera,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Video,
+  Play,
+  Clock
 } from 'lucide-react';
-import { createTrainer, updateTrainer, deleteTrainer, getTrainerMessages, replyTrainerMessage } from '../utils/api';
+import { createTrainer, updateTrainer, deleteTrainer, getTrainerMessages, replyTrainerMessage, getSuperAdminTrainerVideos, deleteTrainerVideo } from '../utils/api';
 
 const DEFAULT_DOMAINS = [
   'Full Stack & Cloud Architecture',
@@ -104,6 +107,44 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
   const [replyStatus, setReplyStatus] = useState('Resolved');
   const [submittingReply, setSubmittingReply] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
+
+  // Trainer Uploaded Recorded Videos
+  const [isVideosModalOpen, setIsVideosModalOpen] = useState(false);
+  const [trainerVideos, setTrainerVideos] = useState([]);
+  const [loadingVideos, setLoadingVideos] = useState(false);
+  const [previewVideo, setPreviewVideo] = useState(null);
+
+  const fetchTrainerVideos = async () => {
+    setLoadingVideos(true);
+    try {
+      const data = await getSuperAdminTrainerVideos();
+      if (Array.isArray(data)) {
+        setTrainerVideos(data);
+      }
+    } catch (err) {
+      console.error('Error fetching trainer videos:', err);
+    } finally {
+      setLoadingVideos(false);
+    }
+  };
+
+  const handleOpenVideos = async () => {
+    setIsVideosModalOpen(true);
+    await fetchTrainerVideos();
+  };
+
+  const handleDeleteTrainerVideo = async (videoId) => {
+    try {
+      const res = await deleteTrainerVideo(videoId);
+      if (res?.success) {
+        setTrainerVideos(prev => prev.filter(v => v.id !== videoId));
+        setToastMessage('Recorded video removed.');
+        setTimeout(() => setToastMessage(null), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const fetchTrainerMessages = async () => {
     setLoadingMessages(true);
@@ -380,6 +421,15 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
             <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
             <span>Open Trainer Portal</span>
           </a>
+
+          <button
+            type="button"
+            onClick={handleOpenVideos}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-bold transition-all cursor-pointer"
+          >
+            <Video className="w-3.5 h-3.5" />
+            <span>Recorded Videos</span>
+          </button>
 
           <button
             type="button"
@@ -1592,6 +1642,132 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Trainer Uploaded Recorded Videos Modal */}
+      {isVideosModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-w-4xl w-full shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                  <Video className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white">Trainer Uploaded Recorded Videos</h2>
+                  <p className="text-xs text-slate-500">All live session recordings submitted from the Trainer Portal</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsVideosModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {loadingVideos ? (
+              <div className="py-12 text-center text-xs font-bold text-slate-500">Loading uploaded videos...</div>
+            ) : trainerVideos.length === 0 ? (
+              <div className="py-12 text-center bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700">
+                <Video className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">No recorded videos uploaded yet</p>
+                <p className="text-xs text-slate-500 mt-1">Videos uploaded by trainers in the Trainer Portal will appear here.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {trainerVideos.map((vid) => {
+                  const isDirect =
+                    typeof vid.videoUrl === 'string' &&
+                    (vid.videoUrl.startsWith('data:video/') ||
+                      /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(vid.videoUrl) ||
+                      vid.videoUrl.includes('/uploads/videos/'));
+                  return (
+                    <div
+                      key={vid.id}
+                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-800">
+                            {vid.trainerName || 'Trainer'}
+                          </span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                            {vid.courseTitle || 'Course'}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                            <Calendar className="w-3 h-3" /> {vid.date}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                            <Clock className="w-3 h-3" /> {vid.duration || '60 mins'}
+                          </span>
+                        </div>
+                        <h3 className="font-bold text-slate-900 dark:text-white text-sm">{vid.title}</h3>
+                        {vid.description && <p className="text-xs text-slate-600 dark:text-slate-400">{vid.description}</p>}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {isDirect ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewVideo(vid)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer"
+                          >
+                            <Play className="w-3.5 h-3.5" />
+                            Play
+                          </button>
+                        ) : (
+                          <a
+                            href={vid.videoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            Watch
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTrainerVideo(vid.id)}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Inline Video Player Modal */}
+      {previewVideo && (
+        <div className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate">{previewVideo.title}</h3>
+              <button
+                type="button"
+                onClick={() => setPreviewVideo(null)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <video
+              src={previewVideo.videoUrl}
+              controls
+              autoPlay
+              className="w-full rounded-xl bg-black max-h-[70vh]"
+            />
           </div>
         </div>
       )}

@@ -263,6 +263,18 @@ export async function getTrainerMessages() {
   return res.json();
 }
 
+export async function getSuperAdminTrainerVideos() {
+  const res = await fetch(`${API_BASE}/superadmin/trainer-videos`);
+  return res.json();
+}
+
+export async function deleteTrainerVideo(videoId) {
+  const res = await fetch(`${API_BASE}/trainer/videos/${videoId}`, {
+    method: 'DELETE'
+  });
+  return res.json();
+}
+
 export async function replyTrainerMessage(messageId, reply, status = 'Resolved') {
   const res = await fetch(`${API_BASE}/superadmin/trainer-messages/${messageId}/reply`, {
     method: 'POST',
