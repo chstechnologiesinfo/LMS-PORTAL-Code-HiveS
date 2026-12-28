@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Video, PlusCircle, Trash2, ExternalLink, Calendar, Clock, Upload, X, Play } from 'lucide-react';
 import { addTrainerVideo, deleteTrainerVideo } from '../utils/api';
 
-const MAX_VIDEO_BYTES = 12 * 1024 * 1024; // 12 MB (fits within 15 MB JSON limit)
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024; // 200 MB
 
 export default function RecordedVideosTab({ trainer, assignedCourses = [], videos = [], onRefresh }) {
   const [title, setTitle] = useState('');
@@ -26,25 +26,14 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
       return;
     }
     if (file.size > MAX_VIDEO_BYTES) {
-      setFeedback({ type: 'error', text: 'Video file must be under 12 MB. For larger recordings, paste a YouTube / Google Drive URL.' });
+      setFeedback({ type: 'error', text: 'Video file must be under 200 MB. For larger recordings, paste a YouTube / Google Drive URL.' });
       return;
     }
     setFeedback(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      setVideoFile({
-        name: file.name,
-        size: file.size,
-        dataUrl: reader.result
-      });
-      if (!title.trim()) {
-        setTitle(file.name.replace(/\.[^/.]+$/, ''));
-      }
-    };
-    reader.onerror = () => {
-      setFeedback({ type: 'error', text: 'Could not read that video file.' });
-    };
-    reader.readAsDataURL(file);
+    setVideoFile(file);
+    if (!title.trim()) {
+      setTitle(file.name.replace(/\.[^/.]+$/, ''));
+    }
   };
 
   const handleDrop = (e) => {
@@ -57,7 +46,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-    if (!videoUrl.trim() && !videoFile?.dataUrl) {
+    if (!videoUrl.trim() && !videoFile) {
       setFeedback({ type: 'error', text: 'Please enter a Recorded Video URL or drop a video file.' });
       return;
     }
@@ -66,17 +55,32 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
 
     try {
       const selectedCourse = assignedCourses.find(c => c.id === courseId);
-      const res = await addTrainerVideo(trainer.id, {
-        title: title.trim(),
-        courseId: courseId || null,
-        courseTitle: selectedCourse?.title || trainer?.domain || 'Live Session Recording',
-        videoUrl: videoUrl.trim(),
-        videoData: videoFile?.dataUrl || null,
-        fileName: videoFile?.name || null,
-        date,
-        duration: duration.trim() || '60 mins',
-        description: description.trim()
-      });
+      const resolvedCourseTitle = selectedCourse?.title || trainer?.domain || 'Live Session Recording';
+      let payload;
+
+      if (videoFile) {
+        const fd = new FormData();
+        fd.append('title', title.trim());
+        if (courseId) fd.append('courseId', courseId);
+        fd.append('courseTitle', resolvedCourseTitle);
+        fd.append('date', date);
+        fd.append('duration', duration.trim() || '60 mins');
+        fd.append('description', description.trim());
+        fd.append('videoFile', videoFile);
+        payload = fd;
+      } else {
+        payload = {
+          title: title.trim(),
+          courseId: courseId || null,
+          courseTitle: resolvedCourseTitle,
+          videoUrl: videoUrl.trim(),
+          date,
+          duration: duration.trim() || '60 mins',
+          description: description.trim()
+        };
+      }
+
+      const res = await addTrainerVideo(trainer.id, payload);
 
       if (res?.success) {
         setTitle('');
@@ -156,7 +160,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
 
           {/* Drag & Drop Video File Zone */}
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">Or Drop Video File Here (Max 12 MB)</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Or Drop Video File Here (Max 200 MB)</label>
             <div
               onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
               onDragLeave={() => setIsDragging(false)}
@@ -205,7 +209,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
                 <div className="space-y-1.5">
                   <Upload className="w-7 h-7 text-purple-500 mx-auto" />
                   <p className="text-xs font-bold text-slate-700">Drop your recorded video file here, or click to browse</p>
-                  <p className="text-[11px] text-slate-400">Supports MP4, WebM, MOV up to 12 MB</p>
+                  <p className="text-[11px] text-slate-400">Supports MP4, WebM, MOV up to 200 MB</p>
                 </div>
               )}
             </div>

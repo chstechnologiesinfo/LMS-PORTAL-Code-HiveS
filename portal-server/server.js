@@ -3,6 +3,7 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import multer from 'multer';
 import { sendCollegeOnboardedEmail, sendStudentOnboardedEmail, sendCertificateEmail, sendSuperAdminOtpEmail, sendPasswordResetOtpEmail } from './mailer.js';
 import {
   getFirestoreStatus,
@@ -2158,7 +2159,23 @@ app.post('/api/trainer/:id/messages', (req, res) => {
   res.status(201).json({ success: true, message: newMessage });
 });
 
-// Trainer Live Recorded Videos CRUD (stored in DB)
+// Trainer Live Recorded Videos CRUD (stored in DB, supports up to 200 MB multipart upload)
+const VIDEOS_UPLOAD_DIR = path.join(__dirname, 'uploads', 'videos');
+const videoStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    fs.mkdirSync(VIDEOS_UPLOAD_DIR, { recursive: true });
+    cb(null, VIDEOS_UPLOAD_DIR);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').replace(/[^a-zA-Z0-9.]/g, '').slice(0, 10) || '.mp4';
+    cb(null, `vid-${Date.now()}-${Math.floor(Math.random() * 1000)}${ext}`);
+  }
+});
+const uploadTrainerVideo = multer({
+  storage: videoStorage,
+  limits: { fileSize: 200 * 1024 * 1024 }
+});
+
 app.get('/api/trainer/:id/videos', (req, res) => {
   const db = readData();
   const videos = (db.trainerVideos || []).filter(v => v.trainerId === req.params.id);
@@ -2166,61 +2183,75 @@ app.get('/api/trainer/:id/videos', (req, res) => {
 });
 
 app.post('/api/trainer/:id/videos', (req, res) => {
-  const db = readData();
-  const trainer = (db.trainers || []).find(t => t.id === req.params.id);
-  if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
+  uploadTrainerVideo.single('videoFile')(req, res, (uploadErr) => {
+    if (uploadErr) {
+      const msg = uploadErr.code === 'LIMIT_FILE_SIZE'
+        ? 'Video file exceeds the 200 MB limit.'
+        : uploadErr.message || 'Video upload failed.';
+      return res.status(400).json({ success: false, message: msg });
+    }
 
-  const { title, courseId, courseTitle, videoUrl, videoData, fileName, date, duration, description } = req.body;
-  if (!title || (!videoUrl && !videoData)) {
-    return res.status(400).json({ success: false, message: 'Video title and either a Video URL or Video File are required' });
-  }
+    const db = readData();
+    const trainer = (db.trainers || []).find(t => t.id === req.params.id);
+    if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
 
-  const videoId = `vid-${Date.now()}`;
-  let resolvedVideoUrl = String(videoUrl || '').trim();
-  let storedFileName = null;
+    const { title, courseId, courseTitle, videoUrl, videoData, fileName, date, duration, description } = req.body || {};
+    if (!title || (!videoUrl && !videoData && !req.file)) {
+      return res.status(400).json({ success: false, message: 'Video title and either a Video URL or Video File are required' });
+    }
 
-  if (typeof videoData === 'string' && videoData.startsWith('data:video/')) {
-    if (videoData.length <= 900000) {
-      // Fits directly inside Firestore document (< 1 MB)
-      resolvedVideoUrl = videoData;
-    } else {
-      const match = videoData.match(/^data:video\/([a-zA-Z0-9.+-]+);base64,(.+)$/);
-      if (!match) {
-        return res.status(400).json({ success: false, message: 'Invalid video file format' });
-      }
-      const ext = match[1].replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'mp4';
-      const videosDir = path.join(__dirname, 'uploads', 'videos');
-      fs.mkdirSync(videosDir, { recursive: true });
-      storedFileName = `${videoId}.${ext}`;
-      fs.writeFileSync(path.join(videosDir, storedFileName), Buffer.from(match[2], 'base64'));
+    const videoId = `vid-${Date.now()}`;
+    let resolvedVideoUrl = String(videoUrl || '').trim();
+    let storedFileName = null;
+    let resolvedFileName = fileName || null;
+
+    if (req.file) {
+      storedFileName = req.file.filename;
+      resolvedFileName = req.file.originalname || storedFileName;
       const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
       const host = req.get('host');
       resolvedVideoUrl = `${proto}://${host}/uploads/videos/${storedFileName}`;
+    } else if (typeof videoData === 'string' && videoData.startsWith('data:video/')) {
+      if (videoData.length <= 900000) {
+        resolvedVideoUrl = videoData;
+      } else {
+        const match = videoData.match(/^data:video\/([a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (!match) {
+          return res.status(400).json({ success: false, message: 'Invalid video file format' });
+        }
+        const ext = match[1].replace(/[^a-zA-Z0-9]/g, '').slice(0, 8) || 'mp4';
+        fs.mkdirSync(VIDEOS_UPLOAD_DIR, { recursive: true });
+        storedFileName = `${videoId}.${ext}`;
+        fs.writeFileSync(path.join(VIDEOS_UPLOAD_DIR, storedFileName), Buffer.from(match[2], 'base64'));
+        const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+        const host = req.get('host');
+        resolvedVideoUrl = `${proto}://${host}/uploads/videos/${storedFileName}`;
+      }
     }
-  }
 
-  const course = (db.courses || []).find(c => c.id === courseId);
-  const newVideo = {
-    id: videoId,
-    trainerId: trainer.id,
-    trainerName: trainer.name,
-    courseId: courseId || null,
-    courseTitle: courseTitle || (course ? course.title : trainer.domain || 'Live Session Recording'),
-    title: String(title).trim(),
-    videoUrl: resolvedVideoUrl,
-    fileName: fileName || null,
-    storedFileName,
-    isUploadedFile: Boolean(videoData),
-    date: date || new Date().toISOString().split('T')[0],
-    duration: duration || '60 mins',
-    description: (description || '').trim(),
-    createdAt: new Date().toISOString()
-  };
+    const course = (db.courses || []).find(c => c.id === courseId);
+    const newVideo = {
+      id: videoId,
+      trainerId: trainer.id,
+      trainerName: trainer.name,
+      courseId: courseId || null,
+      courseTitle: courseTitle || (course ? course.title : trainer.domain || 'Live Session Recording'),
+      title: String(title).trim(),
+      videoUrl: resolvedVideoUrl,
+      fileName: resolvedFileName,
+      storedFileName,
+      isUploadedFile: Boolean(req.file || videoData),
+      date: date || new Date().toISOString().split('T')[0],
+      duration: duration || '60 mins',
+      description: (description || '').trim(),
+      createdAt: new Date().toISOString()
+    };
 
-  if (!db.trainerVideos) db.trainerVideos = [];
-  db.trainerVideos.unshift(newVideo);
-  writeData(db);
-  res.status(201).json({ success: true, video: newVideo });
+    if (!db.trainerVideos) db.trainerVideos = [];
+    db.trainerVideos.unshift(newVideo);
+    writeData(db);
+    res.status(201).json({ success: true, video: newVideo });
+  });
 });
 
 app.delete('/api/trainer/videos/:videoId', (req, res) => {

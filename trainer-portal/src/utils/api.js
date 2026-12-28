@@ -42,10 +42,11 @@ export async function getTrainerVideos(trainerId) {
 }
 
 export async function addTrainerVideo(trainerId, payload) {
+  const isFormData = payload instanceof FormData;
   const res = await fetch(`${API_BASE}/trainer/${trainerId}/videos`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    headers: isFormData ? undefined : { 'Content-Type': 'application/json' },
+    body: isFormData ? payload : JSON.stringify(payload)
   });
   return res.json();
 }
