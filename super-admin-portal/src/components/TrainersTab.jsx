@@ -1678,70 +1678,110 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
                 <p className="text-xs text-slate-500 mt-1">Videos uploaded by trainers in the Trainer Portal will appear here.</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {trainerVideos.map((vid) => {
-                  const isDirect =
-                    typeof vid.videoUrl === 'string' &&
-                    (vid.videoUrl.startsWith('data:video/') ||
-                      /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(vid.videoUrl) ||
-                      vid.videoUrl.includes('/uploads/videos/'));
-                  return (
-                    <div
-                      key={vid.id}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-800">
-                            {vid.trainerName || 'Trainer'}
-                          </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
-                            {vid.courseTitle || 'Course'}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                            <Calendar className="w-3 h-3" /> {vid.date}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                            <Clock className="w-3 h-3" /> {vid.duration || '60 mins'}
-                          </span>
-                        </div>
-                        <h3 className="font-bold text-slate-900 dark:text-white text-sm">{vid.title}</h3>
-                        {vid.description && <p className="text-xs text-slate-600 dark:text-slate-400">{vid.description}</p>}
+              <div className="space-y-6">
+                {Object.entries(
+                  trainerVideos.reduce((acc, vid) => {
+                    const courseKey = vid.courseTitle || 'General Courses';
+                    const moduleKey = vid.moduleTitle || (vid.moduleId ? `Module ${vid.moduleId}` : 'General / Unassigned Module');
+                    if (!acc[courseKey]) acc[courseKey] = {};
+                    if (!acc[courseKey][moduleKey]) acc[courseKey][moduleKey] = [];
+                    acc[courseKey][moduleKey].push(vid);
+                    return acc;
+                  }, {})
+                ).map(([courseName, modulesMap]) => (
+                  <div
+                    key={courseName}
+                    className="rounded-2xl border border-purple-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
+                  >
+                    <div className="px-4 py-3 bg-purple-50/70 dark:bg-slate-800 border-b border-purple-100 dark:border-slate-700 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <BookOpen className="w-4 h-4 text-purple-600" />
+                        <h3 className="text-sm font-black text-slate-900 dark:text-white">{courseName}</h3>
                       </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        {isDirect ? (
-                          <button
-                            type="button"
-                            onClick={() => setPreviewVideo(vid)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                            Play
-                          </button>
-                        ) : (
-                          <a
-                            href={vid.videoUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            Watch
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTrainerVideo(vid.id)}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </button>
-                      </div>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                        {Object.values(modulesMap).reduce((sum, list) => sum + list.length, 0)} Videos
+                      </span>
                     </div>
-                  );
-                })}
+
+                    <div className="p-4 space-y-5">
+                      {Object.entries(modulesMap).map(([moduleName, vids]) => (
+                        <div key={moduleName} className="space-y-2.5">
+                          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                            <span className="text-xs font-bold text-purple-700 dark:text-purple-400 uppercase tracking-wider">
+                              {moduleName}
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              {vids.length} {vids.length === 1 ? 'Video' : 'Videos'}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {vids.map((vid) => {
+                              const isDirect =
+                                typeof vid.videoUrl === 'string' &&
+                                (vid.videoUrl.startsWith('data:video/') ||
+                                  /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(vid.videoUrl) ||
+                                  vid.videoUrl.includes('/uploads/videos/'));
+                              return (
+                                <div
+                                  key={vid.id}
+                                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                                >
+                                  <div className="space-y-1 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-100 text-purple-800">
+                                        {vid.trainerName || 'Trainer'}
+                                      </span>
+                                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                        <Calendar className="w-3 h-3" /> {vid.date}
+                                      </span>
+                                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                                        <Clock className="w-3 h-3" /> {vid.duration || '60 mins'}
+                                      </span>
+                                    </div>
+                                    <h4 className="font-bold text-slate-900 dark:text-white text-sm">{vid.title}</h4>
+                                    {vid.description && <p className="text-xs text-slate-600 dark:text-slate-400">{vid.description}</p>}
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    {isDirect ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewVideo(vid)}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer"
+                                      >
+                                        <Play className="w-3.5 h-3.5" />
+                                        Play
+                                      </button>
+                                    ) : (
+                                      <a
+                                        href={vid.videoUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                        Watch
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteTrainerVideo(vid.id)}
+                                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      Delete
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
