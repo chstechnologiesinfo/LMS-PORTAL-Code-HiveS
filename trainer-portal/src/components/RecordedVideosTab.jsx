@@ -4,6 +4,21 @@ import { addTrainerVideo, deleteTrainerVideo } from '../utils/api';
 
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024; // 200 MB
 
+function formatVideoDuration(seconds) {
+  const total = Math.round(Number(seconds) || 0);
+  if (total <= 0) return '60 mins';
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hrs > 0) {
+    return mins > 0 ? `${hrs} hr ${mins} mins` : `${hrs} hr`;
+  }
+  if (mins > 0) {
+    return secs > 0 ? `${mins} mins ${secs} secs` : `${mins} mins`;
+  }
+  return `${secs} secs`;
+}
+
 export default function RecordedVideosTab({ trainer, assignedCourses = [], videos = [], onRefresh }) {
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('');
@@ -35,6 +50,21 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
     if (!title.trim()) {
       setTitle(file.name.replace(/\.[^/.]+$/, ''));
     }
+
+    // Automatically read video duration from file metadata
+    const objectUrl = URL.createObjectURL(file);
+    const probeVideo = document.createElement('video');
+    probeVideo.preload = 'metadata';
+    probeVideo.onloadedmetadata = () => {
+      if (Number.isFinite(probeVideo.duration) && probeVideo.duration > 0) {
+        setDuration(formatVideoDuration(probeVideo.duration));
+      }
+      URL.revokeObjectURL(objectUrl);
+    };
+    probeVideo.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+    probeVideo.src = objectUrl;
   };
 
   const handleDrop = (e) => {
