@@ -22,6 +22,7 @@ function formatVideoDuration(seconds) {
 export default function RecordedVideosTab({ trainer, assignedCourses = [], videos = [], onRefresh }) {
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('');
+  const [moduleId, setModuleId] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [videoFile, setVideoFile] = useState(null); // { name, size, dataUrl }
   const [isDragging, setIsDragging] = useState(false);
@@ -86,15 +87,19 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
     setFeedback(null);
 
     try {
-      const selectedCourse = assignedCourses.find(c => c.id === courseId);
+      const selectedCourse = assignedCourses.find(c => c.id === courseId) || assignedCourses[0] || null;
+      const selectedModule = (selectedCourse?.modules || []).find(m => String(m.id) === String(moduleId));
       const resolvedCourseTitle = selectedCourse?.title || trainer?.domain || 'Live Session Recording';
+      const resolvedModuleTitle = selectedModule ? `Module ${selectedModule.id}: ${selectedModule.title}` : '';
       let payload;
 
       if (videoFile) {
         const fd = new FormData();
         fd.append('title', title.trim());
-        if (courseId) fd.append('courseId', courseId);
+        if (selectedCourse?.id) fd.append('courseId', selectedCourse.id);
         fd.append('courseTitle', resolvedCourseTitle);
+        if (moduleId) fd.append('moduleId', String(moduleId));
+        if (resolvedModuleTitle) fd.append('moduleTitle', resolvedModuleTitle);
         fd.append('date', date);
         fd.append('duration', duration.trim() || '60 mins');
         fd.append('description', description.trim());
@@ -103,8 +108,10 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
       } else {
         payload = {
           title: title.trim(),
-          courseId: courseId || null,
+          courseId: selectedCourse?.id || null,
           courseTitle: resolvedCourseTitle,
+          moduleId: moduleId || null,
+          moduleTitle: resolvedModuleTitle,
           videoUrl: videoUrl.trim(),
           date,
           duration: duration.trim() || '60 mins',
@@ -119,6 +126,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
       if (res?.success) {
         setTitle('');
         setCourseId('');
+        setModuleId('');
         setVideoUrl('');
         setVideoFile(null);
         setDescription('');
@@ -253,13 +261,32 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
             <label className="block text-xs font-bold text-slate-700 mb-1">Course / Batch</label>
             <select
               value={courseId}
-              onChange={(e) => setCourseId(e.target.value)}
+              onChange={(e) => {
+                setCourseId(e.target.value);
+                setModuleId('');
+              }}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
-              <option value="">{trainer?.domain || 'General Live Class'}</option>
+              <option value="">{assignedCourses[0]?.title || trainer?.domain || 'General Live Class'}</option>
               {assignedCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title} ({c.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Course Module</label>
+            <select
+              value={moduleId}
+              onChange={(e) => setModuleId(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+            >
+              <option value="">-- Select Module --</option>
+              {((assignedCourses.find(c => c.id === courseId) || assignedCourses[0])?.modules || []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  Module {m.id}: {m.title}
                 </option>
               ))}
             </select>

@@ -61,6 +61,17 @@ export default function MyLearningTab({
   const completedVideoIds = Array.from(new Set([...(activeCourse?.completedVideos || []), ...localCompletedVideos]));
   const isAllComplete = (activeCourse?.progress || 0) >= 100;
 
+  const getModuleVideos = (mod) => {
+    if (!mod) return [];
+    return recordedVideos.filter((v) => {
+      if (v.moduleId !== undefined && v.moduleId !== null && String(v.moduleId) !== '') {
+        return String(v.moduleId) === String(mod.id);
+      }
+      return String(mod.id) === String(modules[0]?.id);
+    });
+  };
+  const activeModuleVideos = getModuleVideos(activeModule);
+
   const handleVideoCompleted = useCallback(async (video) => {
     if (!video?.id || !student?.id) return;
     setLocalCompletedVideos((prev) => (prev.includes(video.id) ? prev : [...prev, video.id]));
@@ -176,7 +187,7 @@ export default function MyLearningTab({
             </div>
 
             <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 self-start sm:self-center shrink-0">
-              {recordedVideos.length} Recorded {recordedVideos.length === 1 ? 'Class' : 'Classes'}
+              {activeModuleVideos.length} Recorded {activeModuleVideos.length === 1 ? 'Class' : 'Classes'}
             </span>
           </div>
 
@@ -189,14 +200,14 @@ export default function MyLearningTab({
               </div>
             </div>
 
-            {recordedVideos.length === 0 ? (
+            {activeModuleVideos.length === 0 ? (
               <div className="p-10 rounded-2xl border border-slate-200 bg-slate-50 text-center">
                 <Video className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-600">No recorded classes uploaded for this course yet.</p>
+                <p className="text-sm font-semibold text-slate-600">No recorded classes uploaded for this module yet.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {recordedVideos.map((vid, vIdx) => {
+                {activeModuleVideos.map((vid, vIdx) => {
                   const isWatched = completedVideoIds.includes(vid.id);
                   return (
                     <div key={vid.id} className="flex flex-col">
@@ -441,7 +452,7 @@ export default function MyLearningTab({
                   <div className="sm:self-center shrink-0">
                     <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 group-hover:bg-blue-600 text-blue-700 group-hover:text-white text-xs font-bold transition-colors">
                       <Video className="w-3.5 h-3.5" />
-                      Recorded Classes
+                      Recorded Classes ({getModuleVideos(mod).length})
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>

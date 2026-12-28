@@ -2195,7 +2195,7 @@ app.post('/api/trainer/:id/videos', (req, res) => {
     const trainer = (db.trainers || []).find(t => t.id === req.params.id);
     if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
 
-    const { title, courseId, courseTitle, videoUrl, videoData, fileName, date, duration, description } = req.body || {};
+    const { title, courseId, courseTitle, moduleId, moduleTitle, videoUrl, videoData, fileName, date, duration, description } = req.body || {};
     if (!title || (!videoUrl && !videoData && !req.file)) {
       return res.status(400).json({ success: false, message: 'Video title and either a Video URL or Video File are required' });
     }
@@ -2236,6 +2236,8 @@ app.post('/api/trainer/:id/videos', (req, res) => {
       trainerName: trainer.name,
       courseId: courseId || null,
       courseTitle: courseTitle || (course ? course.title : trainer.domain || 'Live Session Recording'),
+      moduleId: moduleId || null,
+      moduleTitle: moduleTitle || '',
       title: String(title).trim(),
       videoUrl: resolvedVideoUrl,
       fileName: resolvedFileName,
