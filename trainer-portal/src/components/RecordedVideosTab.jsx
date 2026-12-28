@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Video, PlusCircle, Trash2, ExternalLink, Calendar, Clock, Upload, X, Play } from 'lucide-react';
-import { addTrainerVideo, deleteTrainerVideo } from '../utils/api';
+import { addTrainerVideo, deleteTrainerVideo, requestTrainerVideoUploadUrl, uploadFileToPresignedUrl } from '../utils/api';
 
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024; // 200 MB
 
@@ -91,22 +91,44 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
       const selectedModule = (selectedCourse?.modules || []).find(m => String(m.id) === String(moduleId));
       const resolvedCourseTitle = selectedCourse?.title || trainer?.domain || 'Live Session Recording';
       const resolvedModuleTitle = selectedModule ? `Module ${selectedModule.id}: ${selectedModule.title}` : '';
-      let payload;
+      let res;
 
       if (videoFile) {
-        const fd = new FormData();
-        fd.append('title', title.trim());
-        if (selectedCourse?.id) fd.append('courseId', selectedCourse.id);
-        fd.append('courseTitle', resolvedCourseTitle);
-        if (moduleId) fd.append('moduleId', String(moduleId));
-        if (resolvedModuleTitle) fd.append('moduleTitle', resolvedModuleTitle);
-        fd.append('date', date);
-        fd.append('duration', duration.trim() || '60 mins');
-        fd.append('description', description.trim());
-        fd.append('videoFile', videoFile);
-        payload = fd;
+        const urlRes = await requestTrainerVideoUploadUrl(trainer.id, videoFile.name, videoFile.type);
+        if (urlRes?.configured && urlRes.uploadUrl) {
+          await uploadFileToPresignedUrl(urlRes.uploadUrl, videoFile, (pct) => {
+            setUploadProgress(pct);
+          });
+          res = await addTrainerVideo(trainer.id, {
+            title: title.trim(),
+            courseId: selectedCourse?.id || null,
+            courseTitle: resolvedCourseTitle,
+            moduleId: moduleId || null,
+            moduleTitle: resolvedModuleTitle,
+            r2Key: urlRes.r2Key,
+            videoUrl: urlRes.publicUrl || '',
+            fileName: videoFile.name,
+            date,
+            duration: duration.trim() || '60 mins',
+            description: description.trim()
+          });
+        } else {
+          const fd = new FormData();
+          fd.append('title', title.trim());
+          if (selectedCourse?.id) fd.append('courseId', selectedCourse.id);
+          fd.append('courseTitle', resolvedCourseTitle);
+          if (moduleId) fd.append('moduleId', String(moduleId));
+          if (resolvedModuleTitle) fd.append('moduleTitle', resolvedModuleTitle);
+          fd.append('date', date);
+          fd.append('duration', duration.trim() || '60 mins');
+          fd.append('description', description.trim());
+          fd.append('videoFile', videoFile);
+          res = await addTrainerVideo(trainer.id, fd, (pct) => {
+            setUploadProgress(pct);
+          });
+        }
       } else {
-        payload = {
+        res = await addTrainerVideo(trainer.id, {
           title: title.trim(),
           courseId: selectedCourse?.id || null,
           courseTitle: resolvedCourseTitle,
@@ -116,12 +138,8 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
           date,
           duration: duration.trim() || '60 mins',
           description: description.trim()
-        };
+        });
       }
-
-      const res = await addTrainerVideo(trainer.id, payload, (pct) => {
-        setUploadProgress(pct);
-      });
 
       if (res?.success) {
         setTitle('');

@@ -41,6 +41,40 @@ export async function getTrainerVideos(trainerId) {
   return res.json();
 }
 
+export async function requestTrainerVideoUploadUrl(trainerId, fileName, contentType) {
+  const res = await fetch(`${API_BASE}/trainer/${trainerId}/videos/upload-url`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName, contentType })
+  });
+  return res.json();
+}
+
+export function uploadFileToPresignedUrl(uploadUrl, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl);
+    if (file.type) {
+      xhr.setRequestHeader('Content-Type', file.type);
+    }
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && typeof onProgress === 'function') {
+        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        onProgress(pct);
+      }
+    });
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(true);
+      } else {
+        reject(new Error(`Cloudflare R2 upload failed (${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading video to Cloudflare R2.'));
+    xhr.send(file);
+  });
+}
+
 export function addTrainerVideo(trainerId, payload, onProgress) {
   const isFormData = payload instanceof FormData;
   if (!isFormData) {

@@ -10,6 +10,12 @@ import {
   loadOrSeedFirestore,
   queueFirestoreSync,
 } from './firebase.js';
+import {
+  isR2Configured,
+  createR2UploadUrl,
+  resolveVideosPlaybackUrls,
+  deleteR2Object,
+} from './r2.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1551,16 +1557,16 @@ app.post('/api/student/request-placement-unlock', (req, res) => {
 });
 
 // Student My Learning: Courses, modules, live session link
-app.get('/api/student/my-learning/:studentId', (req, res) => {
+app.get('/api/student/my-learning/:studentId', async (req, res) => {
   const db = readData();
   const student = db.students.find(s => s.id === req.params.studentId);
   if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
-  const myCourses = (student.enrolledCourses || []).map(ec => {
+  const myCourses = await Promise.all((student.enrolledCourses || []).map(async (ec) => {
     const fullCourse = db.courses.find(c => c.id === ec.courseId);
     const courseId = fullCourse ? fullCourse.id : ec.courseId;
     const courseTitle = (fullCourse?.title || ec.title || '').toLowerCase();
-    const recordedVideos = (db.trainerVideos || []).filter(v => {
+    const matchedVideos = (db.trainerVideos || []).filter(v => {
       if (v.courseId && v.courseId === courseId) return true;
       if (v.courseTitle && courseTitle && v.courseTitle.toLowerCase() === courseTitle) return true;
       if (!v.courseId && v.trainerId) {
@@ -1570,6 +1576,7 @@ app.get('/api/student/my-learning/:studentId', (req, res) => {
       }
       return false;
     });
+    const recordedVideos = await resolveVideosPlaybackUrls(matchedVideos);
     return {
       ...fullCourse,
       ...ec,
@@ -1577,7 +1584,7 @@ app.get('/api/student/my-learning/:studentId', (req, res) => {
       recordedVideos,
       completedVideos: Array.from(new Set([...(ec.completedVideos || []), ...(student.completedVideos || [])]))
     };
-  });
+  }));
 
   res.json(myCourses);
 });
@@ -1862,7 +1869,7 @@ app.get('/api/trainers', (req, res) => {
 });
 
 // Trainer Dashboard Data
-app.get('/api/trainer/:id/dashboard', (req, res) => {
+app.get('/api/trainer/:id/dashboard', async (req, res) => {
   const db = readData();
   const trainer = (db.trainers || []).find(t => t.id === req.params.id);
   if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
@@ -1917,7 +1924,7 @@ app.get('/api/trainer/:id/dashboard', (req, res) => {
   const messages = (db.trainerMessages || []).filter(m => m.trainerId === trainer.id);
 
   // Trainer live recorded videos
-  const videos = (db.trainerVideos || []).filter(v => v.trainerId === trainer.id);
+  const videos = await resolveVideosPlaybackUrls((db.trainerVideos || []).filter(v => v.trainerId === trainer.id));
 
   res.json({
     success: true,
@@ -2176,10 +2183,33 @@ const uploadTrainerVideo = multer({
   limits: { fileSize: 200 * 1024 * 1024 }
 });
 
-app.get('/api/trainer/:id/videos', (req, res) => {
+app.get('/api/trainer/:id/videos', async (req, res) => {
   const db = readData();
-  const videos = (db.trainerVideos || []).filter(v => v.trainerId === req.params.id);
+  const videos = await resolveVideosPlaybackUrls((db.trainerVideos || []).filter(v => v.trainerId === req.params.id));
   res.json(videos);
+});
+
+app.post('/api/trainer/:id/videos/upload-url', async (req, res) => {
+  const db = readData();
+  const trainer = (db.trainers || []).find(t => t.id === req.params.id);
+  if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
+
+  if (!isR2Configured()) {
+    return res.json({ success: true, configured: false });
+  }
+
+  try {
+    const { fileName, contentType } = req.body || {};
+    const signed = await createR2UploadUrl({
+      trainerId: trainer.id,
+      fileName,
+      contentType
+    });
+    return res.json({ success: true, configured: true, ...signed });
+  } catch (err) {
+    console.error('[R2] Error creating upload URL:', err);
+    return res.status(500).json({ success: false, message: 'Failed to create Cloudflare R2 upload URL.' });
+  }
 });
 
 app.post('/api/trainer/:id/videos', (req, res) => {
@@ -2195,8 +2225,8 @@ app.post('/api/trainer/:id/videos', (req, res) => {
     const trainer = (db.trainers || []).find(t => t.id === req.params.id);
     if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
 
-    const { title, courseId, courseTitle, moduleId, moduleTitle, videoUrl, videoData, fileName, date, duration, description } = req.body || {};
-    if (!title || (!videoUrl && !videoData && !req.file)) {
+    const { title, courseId, courseTitle, moduleId, moduleTitle, videoUrl, videoData, r2Key, fileName, date, duration, description } = req.body || {};
+    if (!title || (!videoUrl && !videoData && !req.file && !r2Key)) {
       return res.status(400).json({ success: false, message: 'Video title and either a Video URL or Video File are required' });
     }
 
@@ -2240,9 +2270,11 @@ app.post('/api/trainer/:id/videos', (req, res) => {
       moduleTitle: moduleTitle || '',
       title: String(title).trim(),
       videoUrl: resolvedVideoUrl,
+      r2Key: r2Key || null,
+      storageProvider: r2Key ? 'cloudflare-r2' : (req.file || videoData ? 'server' : 'external-url'),
       fileName: resolvedFileName,
       storedFileName,
-      isUploadedFile: Boolean(req.file || videoData),
+      isUploadedFile: Boolean(req.file || videoData || r2Key),
       date: date || new Date().toISOString().split('T')[0],
       duration: duration || '60 mins',
       description: (description || '').trim(),
@@ -2256,11 +2288,14 @@ app.post('/api/trainer/:id/videos', (req, res) => {
   });
 });
 
-app.delete('/api/trainer/videos/:videoId', (req, res) => {
+app.delete('/api/trainer/videos/:videoId', async (req, res) => {
   const db = readData();
   const target = (db.trainerVideos || []).find(v => v.id === req.params.videoId);
   if (!target) {
     return res.status(404).json({ success: false, message: 'Recorded video not found' });
+  }
+  if (target.r2Key) {
+    await deleteR2Object(target.r2Key);
   }
   if (target.storedFileName) {
     const filePath = path.join(__dirname, 'uploads', 'videos', target.storedFileName);
@@ -2273,9 +2308,10 @@ app.delete('/api/trainer/videos/:videoId', (req, res) => {
   res.json({ success: true, message: 'Recorded video removed' });
 });
 
-app.get('/api/superadmin/trainer-videos', (req, res) => {
+app.get('/api/superadmin/trainer-videos', async (req, res) => {
   const db = readData();
-  res.json(db.trainerVideos || []);
+  const videos = await resolveVideosPlaybackUrls(db.trainerVideos || []);
+  res.json(videos);
 });
 
 // ==========================================
