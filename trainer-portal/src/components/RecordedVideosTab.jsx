@@ -14,6 +14,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
   const [duration, setDuration] = useState('60 mins');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [previewVideo, setPreviewVideo] = useState(null);
@@ -51,6 +52,7 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
       return;
     }
     setSubmitting(true);
+    setUploadProgress(0);
     setFeedback(null);
 
     try {
@@ -80,7 +82,9 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
         };
       }
 
-      const res = await addTrainerVideo(trainer.id, payload);
+      const res = await addTrainerVideo(trainer.id, payload, (pct) => {
+        setUploadProgress(pct);
+      });
 
       if (res?.success) {
         setTitle('');
@@ -263,6 +267,21 @@ export default function RecordedVideosTab({ trainer, assignedCourses = [], video
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
           </div>
+
+          {submitting && videoFile && (
+            <div className="sm:col-span-2 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                <span>{uploadProgress < 100 ? 'Uploading video file...' : 'Processing & saving to database...'}</span>
+                <span className="font-mono text-purple-700">{uploadProgress}%</span>
+              </div>
+              <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full bg-purple-600 rounded-full transition-all duration-200"
+                  style={{ width: `${uploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {feedback && (
             <div

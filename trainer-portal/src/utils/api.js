@@ -41,14 +41,35 @@ export async function getTrainerVideos(trainerId) {
   return res.json();
 }
 
-export async function addTrainerVideo(trainerId, payload) {
+export function addTrainerVideo(trainerId, payload, onProgress) {
   const isFormData = payload instanceof FormData;
-  const res = await fetch(`${API_BASE}/trainer/${trainerId}/videos`, {
-    method: 'POST',
-    headers: isFormData ? undefined : { 'Content-Type': 'application/json' },
-    body: isFormData ? payload : JSON.stringify(payload)
+  if (!isFormData) {
+    return fetch(`${API_BASE}/trainer/${trainerId}/videos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then((res) => res.json());
+  }
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE}/trainer/${trainerId}/videos`);
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && typeof onProgress === 'function') {
+        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        onProgress(pct);
+      }
+    });
+    xhr.onload = () => {
+      try {
+        resolve(JSON.parse(xhr.responseText || '{}'));
+      } catch {
+        reject(new Error('Invalid server response'));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading video.'));
+    xhr.send(payload);
   });
-  return res.json();
 }
 
 export async function deleteTrainerVideo(videoId) {
