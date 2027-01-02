@@ -311,6 +311,11 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
       setFormError(validationError);
       return;
     }
+    const normalizedEmail = formData.email.trim().toLowerCase();
+    if (trainers.some((t) => String(t.email || '').trim().toLowerCase() === normalizedEmail)) {
+      setFormError('Email ID is taken. Please use a different email address.');
+      return;
+    }
     setFormError('');
     setIsSubmitting(true);
     try {
@@ -342,6 +347,11 @@ export default function TrainersTab({ trainers = [], courses = [], onRefresh }) 
     const validationError = validateTrainerForm(formData, (courses || []).length > 0);
     if (validationError) {
       setFormError(validationError);
+      return;
+    }
+    const normalizedEmail = formData.email.trim().toLowerCase();
+    if (trainers.some((t) => t.id !== activeTrainer.id && String(t.email || '').trim().toLowerCase() === normalizedEmail)) {
+      setFormError('Email ID is taken. Please use a different email address.');
       return;
     }
     setFormError('');

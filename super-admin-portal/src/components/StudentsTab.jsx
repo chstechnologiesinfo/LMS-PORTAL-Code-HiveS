@@ -324,6 +324,11 @@ export default function StudentsTab({
       setCreateError('Official Student Email must end with @gmail.com.');
       return;
     }
+    const normalizedCreateEmail = formData.email.trim().toLowerCase();
+    if (students.some((s) => String(s.email || '').trim().toLowerCase() === normalizedCreateEmail)) {
+      setCreateError('Email ID is taken. Please use a different email address.');
+      return;
+    }
     if (!/^\d{10}$/.test(formData.phone || '')) {
       setCreateError('Contact Phone must contain exactly 10 numeric digits.');
       return;
@@ -350,6 +355,11 @@ export default function StudentsTab({
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!activeStudent) return;
+    const normalizedEditEmail = (editFormData.email || '').trim().toLowerCase();
+    if (students.some((s) => s.id !== activeStudent.id && String(s.email || '').trim().toLowerCase() === normalizedEditEmail)) {
+      alert('Email ID is taken. Please use a different email address.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       const res = await updateStudent(activeStudent.id, editFormData);
@@ -1059,6 +1069,9 @@ export default function StudentsTab({
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
+                  {formData.email?.trim() && students.some((s) => String(s.email || '').trim().toLowerCase() === formData.email.trim().toLowerCase()) && (
+                    <p className="text-[11px] font-bold text-red-600 mt-1">Email ID is taken.</p>
+                  )}
                 </div>
 
                 <div>
@@ -1293,6 +1306,9 @@ export default function StudentsTab({
                     onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
+                  {editFormData.email?.trim() && students.some((s) => s.id !== activeStudent?.id && String(s.email || '').trim().toLowerCase() === editFormData.email.trim().toLowerCase()) && (
+                    <p className="text-[11px] font-bold text-red-600 mt-1">Email ID is taken.</p>
+                  )}
                 </div>
 
                 <div>

@@ -64,6 +64,12 @@ function writeData(data) {
   }
 }
 
+function isEmailTaken(list = [], email = '', isSameRecord = () => false) {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  return list.some((item) => !isSameRecord(item) && String(item?.email || '').trim().toLowerCase() === normalized);
+}
+
 // Discount percentage calculation strictly based on fees: Math.round(((original - final) / original) * 100)
 // Ensures 73.5% rounds accurately to 74%
 function calculateDiscountPercentage(originalPrice, price) {
@@ -255,6 +261,9 @@ app.post('/api/admins', (req, res) => {
   if (!collegeName || !name || !email) {
     return res.status(400).json({ success: false, message: 'Required fields missing' });
   }
+  if (isEmailTaken(db.admins, email)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
   if (/[0-9]/.test(collegeName) || /[0-9]/.test(name) || (department && /[0-9]/.test(department))) {
     return res.status(400).json({ success: false, message: 'College name, admin name, and department must not contain numbers' });
   }
@@ -299,6 +308,10 @@ app.put('/api/admins/:id', (req, res) => {
   const db = readData();
   const index = db.admins.findIndex(a => a.collegeId === req.params.id || a.id === req.params.id);
   if (index === -1) return res.status(404).json({ success: false, message: 'College not found' });
+
+  if (req.body.email && isEmailTaken(db.admins, req.body.email, (a) => a.collegeId === db.admins[index].collegeId)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
 
   const prevCollegeId = db.admins[index].collegeId;
   db.admins[index] = { ...db.admins[index], ...req.body };
@@ -561,6 +574,11 @@ app.post('/api/superadmin/trainers', (req, res) => {
     return res.status(400).json({ success: false, message: 'Trainer name and domain are required' });
   }
 
+  const resolvedEmail = (email || `${name.toLowerCase().replace(/[^a-z0-9]/g, '.')}@chstech.org`).trim();
+  if (isEmailTaken(db.trainers, resolvedEmail)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
+
   const generatedId = `trn-${Date.now()}`;
   const newTrainer = {
     id: generatedId,
@@ -598,6 +616,10 @@ app.put('/api/superadmin/trainers/:id', (req, res) => {
   const db = readData();
   const trainer = db.trainers.find(t => t.id === req.params.id);
   if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
+
+  if (req.body.email !== undefined && isEmailTaken(db.trainers, req.body.email, (t) => t.id === trainer.id)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
 
   if (req.body.name !== undefined) trainer.name = req.body.name;
   if (req.body.email !== undefined) trainer.email = req.body.email;
@@ -641,6 +663,10 @@ app.post('/api/superadmin/trainers/:id/pay', (req, res) => {
   const db = readData();
   const trainer = db.trainers.find(t => t.id === req.params.id);
   if (!trainer) return res.status(404).json({ success: false, message: 'Trainer not found' });
+
+  if (req.body.email !== undefined && isEmailTaken(db.trainers, req.body.email, (t) => t.id === trainer.id)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
 
   const payAmount = Number(req.body.amount) || trainer.pendingSalary || 25000;
   trainer.totalPaid = (trainer.totalPaid || 0) + payAmount;
@@ -969,6 +995,10 @@ app.put('/api/admin/students/:id', (req, res) => {
   const index = db.students.findIndex(s => s.id === req.params.id);
   if (index === -1) return res.status(404).json({ success: false, message: 'Student not found' });
 
+  if (req.body.email !== undefined && isEmailTaken(db.students, req.body.email, (s) => s.id === db.students[index].id)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
+
   db.students[index] = { ...db.students[index], ...req.body };
   writeData(db);
   res.json({ success: true, student: db.students[index] });
@@ -1061,6 +1091,9 @@ app.post('/api/superadmin/students', (req, res) => {
   if (!name || !rollNo || !email || !password) {
     return res.status(400).json({ success: false, message: 'Name, Roll No, Email, and Password are required' });
   }
+  if (isEmailTaken(db.students, email)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
 
   const selectedCollegeId = collegeId || (db.admins[0] ? db.admins[0].collegeId : 'col-1');
   const admin = db.admins.find(a => a.collegeId === selectedCollegeId);
@@ -1127,6 +1160,10 @@ app.put('/api/superadmin/students/:id', (req, res) => {
   const db = readData();
   const index = db.students.findIndex(s => s.id === req.params.id);
   if (index === -1) return res.status(404).json({ success: false, message: 'Student not found' });
+
+  if (req.body.email !== undefined && isEmailTaken(db.students, req.body.email, (s) => s.id === db.students[index].id)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
 
   if (req.body.collegeId && req.body.collegeId !== db.students[index].collegeId) {
     const admin = db.admins.find(a => a.collegeId === req.body.collegeId);
@@ -1267,6 +1304,10 @@ app.delete('/api/superadmin/students/:id', (req, res) => {
   const db = readData();
   const index = db.students.findIndex(s => s.id === req.params.id);
   if (index === -1) return res.status(404).json({ success: false, message: 'Student not found' });
+
+  if (req.body.email !== undefined && isEmailTaken(db.students, req.body.email, (s) => s.id === db.students[index].id)) {
+    return res.status(400).json({ success: false, message: 'Email ID is already taken. Please use a different email.' });
+  }
 
   const deleted = db.students.splice(index, 1)[0];
   db.certifications = db.certifications.filter(c => c.studentId !== req.params.id);
